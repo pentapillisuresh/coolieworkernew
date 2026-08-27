@@ -1,0 +1,133 @@
+{
+  "expo": {
+    "name": "coolie user",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/coolilogo.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Kooli needs your location to find nearby jobs",
+        "NSLocationAlwaysUsageDescription": "Kooli needs your location to track job progress",
+        "NSCameraUsageDescription": "Kooli needs camera access to upload photos and documents",
+        "NSPhotoLibraryUsageDescription": "Kooli needs photo access to upload images and documents",
+        "NSMicrophoneUsageDescription": "Kooli needs microphone access for audio features",
+        "UIUserInterfaceStyle": "Automatic"
+      },
+      "bundleIdentifier": "xyz.create.CreateExpoEnvironment"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/coolilogo.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
+      ],
+      "package": "xyz.create.CreateExpoEnvironment"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "sitemap": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/coolilogo.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0D1B2A"
+        }
+      ],
+      "expo-audio",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static"
+          },
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713"
+        }
+      ],
+      "expo-font",
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/coolilogo.png",
+          "color": "#FF6B35",
+          "sounds": ["./assets/sounds/notification.wav"]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kooli needs access to your photos to upload documents and profile pictures.",
+          "cameraPermission": "Kooli needs access to your camera to take photos for job documentation."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Kooli needs your location to find jobs near you and track your progress."
+        }
+      ],
+      [
+        "expo-document-picker",
+        {
+          "iCloudContainerEnvironment": "Production"
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/images/coolilogo.png"
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "apiUrl": "http://192.168.0.126:3000/api",
+      "socketUrl": "http://192.168.0.126:3000",
+      "enableFirebase": true,
+      "enablePayments": true,
+      "razorpayKeyId": "rzp_test_xxxxxxxxxx"
+    }
+  }
+}

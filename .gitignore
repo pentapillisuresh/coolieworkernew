@@ -1,0 +1,106 @@
+# Learn more about Git ignore files:
+# https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# =========================
+# Dependencies
+# =========================
+node_modules/
+
+# =========================
+# Expo
+# =========================
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# =========================
+# Native projects
+# =========================
+android/
+ios/
+
+# Android generated/build files
+*.apk
+*.aab
+*.apks
+*.dex
+*.class
+.gradle/
+build/
+captures/
+
+# Android signing files
+*.jks
+*.keystore
+*.p12
+*.key
+
+# iOS generated/build files
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.mobileprovision
+*.orig.*
+
+# =========================
+# Metro
+# =========================
+.metro-health-check*
+.metro-cache/
+caches/
+
+# =========================
+# Debug
+# =========================
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+pnpm-debug.*
+
+# =========================
+# Environment files
+# =========================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# =========================
+# macOS
+# =========================
+.DS_Store
+*.pem
+
+# =========================
+# Windows
+# =========================
+Thumbs.db
+Desktop.ini
+
+# =========================
+# TypeScript
+# =========================
+*.tsbuildinfo
+
+# =========================
+# VS Code
+# =========================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# =========================
+# Temporary / local files
+# =========================
+*.tmp
+*.temp
+*.log
+
+# =========================
+# Project-specific
+# =========================
+app-example
+public/
