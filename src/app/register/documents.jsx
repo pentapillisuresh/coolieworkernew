@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,14 +8,13 @@ import {
   Dimensions,
   ImageBackground,
   StatusBar,
-  Image,
   Platform,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as ImagePicker from 'expo-image-picker';
-import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import {
   ArrowLeft,
   ChevronRight,
@@ -28,8 +27,11 @@ import {
 } from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import { uploadService } from "@/services/uploadService";
+import authService from "../../services/authService";
 
 const { width, height } = Dimensions.get("window");
+
+
 const C = {
   navy: "#0D1B2A",
   orange: "#FF6B35",
@@ -40,9 +42,10 @@ const C = {
   success: "#10B981",
 };
 
+// ─── Doc Card Component ─────────────────────────────────────
 function DocCard({ doc, uploaded, onUpload, onRemove, uploading }) {
   const isUploading = uploading === doc.id;
-  
+
   return (
     <TouchableOpacity
       onPress={onUpload}
@@ -85,6 +88,7 @@ function DocCard({ doc, uploaded, onUpload, onRemove, uploading }) {
           <Upload size={22} color="#9CA3AF" />
         )}
       </View>
+
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Text style={{ color: C.navy, fontSize: 14, fontWeight: "700" }}>
@@ -99,9 +103,7 @@ function DocCard({ doc, uploaded, onUpload, onRemove, uploading }) {
                 borderRadius: 8,
               }}
             >
-              <Text
-                style={{ color: "#92400E", fontSize: 9, fontWeight: "700" }}
-              >
+              <Text style={{ color: "#92400E", fontSize: 9, fontWeight: "700" }}>
                 REQUIRED
               </Text>
             </View>
@@ -118,12 +120,19 @@ function DocCard({ doc, uploaded, onUpload, onRemove, uploading }) {
           {isUploading
             ? "Uploading..."
             : uploaded
-            ? "✓ Document uploaded successfully"
-            : "Tap to upload • JPG, PNG, PDF"}
+              ? "✓ Document uploaded successfully"
+              : "Tap to upload • JPG, PNG, PDF"}
         </Text>
       </View>
+
       {uploaded && !isUploading ? (
-        <TouchableOpacity onPress={onRemove} style={{ padding: 4 }}>
+        <TouchableOpacity
+          onPress={(e) => {
+            e.stopPropagation?.();
+            onRemove();
+          }}
+          style={{ padding: 4 }}
+        >
           <X size={20} color="#EF4444" />
         </TouchableOpacity>
       ) : (
@@ -133,12 +142,23 @@ function DocCard({ doc, uploaded, onUpload, onRemove, uploading }) {
   );
 }
 
+// ─── Main Screen ────────────────────────────────────────────
 export default function DocumentUploadScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { registrationData, updateRegistration } = useAppStore();
+
+  useEffect(() => {
+    const getToken = async () => {
+      const token = await authService.getStoredToken;
+      console.log("token::", token)
+    }
+    getToken();
+  }, [])
+  
   const cat = registrationData.category;
   const isSupervisor = registrationData.isSupervisor;
+
   const [docs, setDocs] = useState(registrationData.documents || {});
   const [uploadingDoc, setUploadingDoc] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -147,64 +167,88 @@ export default function DocumentUploadScreen() {
     isSupervisor && cat?.supervisorDocuments
       ? cat.supervisorDocuments
       : cat?.documents || [];
+
   const requiredDocs = docList.filter((d) => d.required);
   const allRequiredUploaded = requiredDocs.every((d) => docs[d.id]);
   const uploadCount = Object.values(docs).filter(Boolean).length;
 
+  // ─── Upload a document to the backend ─────────────────────
   const uploadDocument = async (docId, asset) => {
+    if (!asset?.uri) {
+      Alert.alert("Error", "No file selected");
+      return;
+    }
+
     setUploadingDoc(docId);
+
     try {
-      const formData = new FormData();
-      formData.append('documentType', docId);
-      formData.append('file', {
+      // 1. Build the file object the service expects
+      const file = {
         uri: asset.uri,
-        type: asset.type || 'image/jpeg',
-        name: asset.name || `document_${Date.now()}.jpg`,
+        type: asset.mimeType || asset.type || "image/jpeg",
+        fileName: asset.fileName || `doc_${docId}_${Date.now()}.jpg`,
+      };
+
+      // 2. Call the service with the actual docId
+      const response = await uploadService.uploadDocument(docId, file);
+
+      // 3. Validate response
+      if (!response?.success || !response?.data) {
+        throw new Error(response?.error || "Upload failed");
+      }
+
+      const uploadedData = response.data;
+      const docRecord = {
+        uploaded: true,
+        uri: asset.uri,                       // local preview
+        path: uploadedData.path,
+        fullUrl: uploadedData.fullUrl,
+        filename: uploadedData.filename,
+        documentType: docId,
+      };
+
+      // 4. Update local state + context in one shot (no races)
+      setDocs((prev) => {
+        const next = { ...prev, [docId]: docRecord };
+        updateRegistration({ documents: next });
+        return next;
       });
 
-      const response = await uploadService.uploadDocument(docId, asset);
-      
-      if (response.success && response.data) {
-        setDocs((p) => ({ 
-          ...p, 
-          [docId]: { 
-            uploaded: true, 
-            uri: asset.uri,
-            filePath: response.data.filePath,
-            fileName: response.data.fileName,
-          } 
-        }));
-        updateRegistration({ documents: { ...docs, [docId]: response.data } });
-      } else {
-        Alert.alert("Error", "Failed to upload document. Please try again.");
-      }
+      Alert.alert("Success", "Document uploaded successfully");
     } catch (error) {
       console.error("Upload document error:", error);
-      Alert.alert("Error", error.error || "Failed to upload document");
+      Alert.alert(
+        "Upload Failed",
+        error?.message || error?.error || "Could not upload document. Please try again."
+      );
     } finally {
       setUploadingDoc(null);
     }
   };
 
+  // ─── Pick from device files (PDF / image) ─────────────────
   const pickDocument = async (docId) => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ['image/*', 'application/pdf'],
+        type: ["image/*", "application/pdf"],
         copyToCacheDirectory: true,
+        multiple: false,
       });
 
-      if (!result.canceled && result.assets && result.assets.length > 0) {
+      if (!result.canceled && result.assets?.length > 0) {
         await uploadDocument(docId, result.assets[0]);
       }
     } catch (error) {
+      console.error("Document pick error:", error);
       Alert.alert("Error", "Failed to pick document. Please try again.");
     }
   };
 
+  // ─── Take a photo with camera ─────────────────────────────
   const takePhoto = async (docId) => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission Denied', 'Camera permission is required to take photos.');
+    if (status !== "granted") {
+      Alert.alert("Permission Denied", "Camera permission is required to take photos.");
       return;
     }
 
@@ -214,15 +258,16 @@ export default function DocumentUploadScreen() {
       quality: 0.8,
     });
 
-    if (!result.canceled) {
+    if (!result.canceled && result.assets?.[0]) {
       await uploadDocument(docId, result.assets[0]);
     }
   };
 
+  // ─── Pick an image from gallery ───────────────────────────
   const pickImage = async (docId) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission Denied', 'Gallery permission is required to select images.');
+    if (status !== "granted") {
+      Alert.alert("Permission Denied", "Gallery permission is required to select images.");
       return;
     }
 
@@ -233,51 +278,60 @@ export default function DocumentUploadScreen() {
       quality: 0.8,
     });
 
-    if (!result.canceled) {
+    if (!result.canceled && result.assets?.[0]) {
       await uploadDocument(docId, result.assets[0]);
     }
   };
 
+  // ─── Upload options modal ─────────────────────────────────
   const handleUpload = (docId) => {
     if (uploadingDoc === docId) return;
-    
+
     Alert.alert(
-      'Upload Document',
-      'Choose an option',
+      "Upload Document",
+      "Choose an option",
       [
-        { text: 'Take Photo', onPress: () => takePhoto(docId) },
-        { text: 'Choose from Gallery', onPress: () => pickImage(docId) },
-        { text: 'Choose File (PDF)', onPress: () => pickDocument(docId) },
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Take Photo", onPress: () => takePhoto(docId) },
+        { text: "Choose from Gallery", onPress: () => pickImage(docId) },
+        { text: "Choose File (PDF)", onPress: () => pickDocument(docId) },
+        { text: "Cancel", style: "cancel" },
       ],
       { cancelable: true }
     );
   };
 
+  // ─── Remove an uploaded document ──────────────────────────
   const handleRemove = (docId) => {
-    setDocs((p) => {
-      const newDocs = { ...p };
-      delete newDocs[docId];
-      return newDocs;
-    });
-    // Also remove from registration data
-    const newRegistrationDocs = { ...registrationData.documents };
-    delete newRegistrationDocs[docId];
-    updateRegistration({ documents: newRegistrationDocs });
+    Alert.alert("Remove Document", "Are you sure you want to remove this document?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          setDocs((prev) => {
+            const next = { ...prev };
+            delete next[docId];
+            updateRegistration({ documents: next });
+            return next;
+          });
+        },
+      },
+    ]);
   };
 
+  // ─── Move to next step ────────────────────────────────────
   const handleNext = async () => {
-    if (!allRequiredUploaded && docList.length > 0) {
+    if (docList.length > 0 && !allRequiredUploaded) {
       Alert.alert(
         "Required Documents",
-        "Please upload all required documents to continue.",
+        "Please upload all required documents to continue."
       );
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // Save documents to registration data
+      // Persist final docs snapshot to store
       updateRegistration({ documents: docs });
       router.push("/register/experience");
     } catch (error) {
@@ -288,31 +342,28 @@ export default function DocumentUploadScreen() {
     }
   };
 
+  const isNextDisabled =
+    (docList.length > 0 && !allRequiredUploaded) || isSubmitting;
+
+  // ─── Render ───────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
-      {/* Full Screen Background Image */}
+
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
-        style={{
-          flex: 1,
-          width: width,
-          height: height,
-        }}
+        style={{ flex: 1, width, height }}
         resizeMode="cover"
       >
-        {/* Dark Overlay */}
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(13, 27, 42, 0.6)',
-        }} />
+        {/* Overlay */}
+        <View
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "rgba(13, 27, 42, 0.6)",
+          }}
+        />
 
-        {/* Content Container */}
         <View
           style={{
             flex: 1,
@@ -320,7 +371,7 @@ export default function DocumentUploadScreen() {
             paddingHorizontal: 16,
           }}
         >
-          {/* Back Button */}
+          {/* Back */}
           <TouchableOpacity
             onPress={() => router.back()}
             style={{
@@ -355,20 +406,32 @@ export default function DocumentUploadScreen() {
                   backgroundColor: C.orange,
                 }}
               />
-              <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "600" }}>
+              <Text
+                style={{
+                  color: "rgba(255,255,255,0.5)",
+                  fontSize: 10,
+                  fontWeight: "600",
+                }}
+              >
                 STEP 4 OF 7 — DOCUMENTS
               </Text>
             </View>
-            
+
             <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
               Upload Documents
             </Text>
-            <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 2 }}>
+            <Text
+              style={{
+                color: "rgba(255,255,255,0.6)",
+                fontSize: 12,
+                marginTop: 2,
+              }}
+            >
               Required for {cat?.name} — {isSupervisor ? "Supervisor" : "Worker"}
             </Text>
           </View>
 
-          {/* Progress Bar */}
+          {/* Progress bar */}
           <View
             style={{
               height: 2,
@@ -392,7 +455,7 @@ export default function DocumentUploadScreen() {
           <View
             style={{
               flex: 1,
-              backgroundColor: 'rgba(255,255,255,0.95)',
+              backgroundColor: "rgba(255,255,255,0.95)",
               borderRadius: 20,
               padding: 12,
               shadowColor: "#000",
@@ -403,11 +466,11 @@ export default function DocumentUploadScreen() {
               marginBottom: 8,
             }}
           >
-            <ScrollView 
+            <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 10 }}
             >
-              {/* Progress indicator */}
+              {/* Counter */}
               <View
                 style={{
                   backgroundColor: C.white,
@@ -421,9 +484,7 @@ export default function DocumentUploadScreen() {
                   borderColor: C.border,
                 }}
               >
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-                >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <FileText size={16} color={C.orange} />
                   <Text style={{ color: C.navy, fontSize: 13, fontWeight: "700" }}>
                     Documents Uploaded
@@ -449,6 +510,7 @@ export default function DocumentUploadScreen() {
                 </View>
               </View>
 
+              {/* Doc list */}
               {docList.map((doc) => (
                 <DocCard
                   key={doc.id}
@@ -470,7 +532,11 @@ export default function DocumentUploadScreen() {
                   }}
                 >
                   <Text
-                    style={{ color: "#1E40AF", fontSize: 14, fontWeight: "600" }}
+                    style={{
+                      color: "#1E40AF",
+                      fontSize: 14,
+                      fontWeight: "600",
+                    }}
                   >
                     No documents required for this category. You're good to go!
                   </Text>
@@ -498,7 +564,11 @@ export default function DocumentUploadScreen() {
                 >
                   <Info size={14} color="#3B82F6" />
                   <Text
-                    style={{ color: "#1E40AF", fontSize: 13, fontWeight: "700" }}
+                    style={{
+                      color: "#1E40AF",
+                      fontSize: 13,
+                      fontWeight: "700",
+                    }}
                   >
                     Photo Guidelines
                   </Text>
@@ -523,12 +593,9 @@ export default function DocumentUploadScreen() {
           {/* Continue Button */}
           <TouchableOpacity
             onPress={handleNext}
-            disabled={(!allRequiredUploaded && docList.length > 0) || isSubmitting}
+            disabled={isNextDisabled}
             style={{
-              backgroundColor:
-                (allRequiredUploaded || docList.length === 0) && !isSubmitting
-                  ? C.orange
-                  : "#D1D5DB",
+              backgroundColor: isNextDisabled ? "#D1D5DB" : C.orange,
               height: 48,
               borderRadius: 12,
               flexDirection: "row",
@@ -536,18 +603,24 @@ export default function DocumentUploadScreen() {
               justifyContent: "center",
               gap: 6,
               shadowColor: C.orange,
-              shadowOpacity: (allRequiredUploaded || docList.length === 0) && !isSubmitting ? 0.3 : 0,
+              shadowOpacity: isNextDisabled ? 0 : 0.3,
               shadowRadius: 10,
               shadowOffset: { width: 0, height: 4 },
-              elevation: (allRequiredUploaded || docList.length === 0) && !isSubmitting ? 6 : 0,
+              elevation: isNextDisabled ? 0 : 6,
               marginBottom: insets.bottom + 6,
-              opacity: (allRequiredUploaded || docList.length === 0) && !isSubmitting ? 1 : 0.6,
+              opacity: isNextDisabled ? 0.6 : 1,
             }}
           >
-            <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
-              {isSubmitting ? "Saving..." : "Next: Experience"}
-            </Text>
-            <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+            {isSubmitting ? (
+              <ActivityIndicator color={C.white} />
+            ) : (
+              <>
+                <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
+                  Next: Experience
+                </Text>
+                <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </ImageBackground>

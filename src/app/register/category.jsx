@@ -1,15 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  FlatList,
-  ActivityIndicator,
-  Alert,
-} from "react-native";
+import { View, Text, TouchableOpacity, Dimensions, ImageBackground, StatusBar, FlatList, Image, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, ChevronRight, Info, Users } from "lucide-react-native";
@@ -59,7 +49,7 @@ export default function CategorySelectionScreen() {
     if (!selected) return;
     const cat = categories.find((c) => c.id === selected);
     if (!cat) return;
-    
+
     // Map backend category to frontend format
     const mappedCategory = {
       id: cat.id,
@@ -85,9 +75,11 @@ export default function CategorySelectionScreen() {
         ...(cat.metadata?.documents || []),
       ],
     };
-    
+
     updateRegistration({ category: mappedCategory });
-    router.push("/register/subcategory");
+
+    router.push("/register/subcategory",
+    );
   };
 
   // Render category item
@@ -125,7 +117,11 @@ export default function CategorySelectionScreen() {
             marginBottom: 4,
           }}
         >
-          <Text style={{ fontSize: 18 }}>{cat.icon || "🔧"}</Text>
+          <Image
+            source={{ uri: cat.image }}
+            style={{ width: 24, height: 24 }}
+            resizeMode="contain"
+          />
         </View>
         <Text
           style={{
@@ -172,7 +168,7 @@ export default function CategorySelectionScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
+
       {/* Full Screen Background Image */}
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
@@ -349,10 +345,12 @@ export default function CategorySelectionScreen() {
               opacity: selected ? 1 : 0.6,
             }}
           >
-            <Text style={{ color: C.white, fontSize: 14, fontWeight: "700" }}>
-              Continue
-            </Text>
-            <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+            <View>
+              <Text style={{ color: C.white, fontSize: 14, fontWeight: "700" }}>
+                Continue
+              </Text>
+              <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+            </View>
           </TouchableOpacity>
         </View>
       </ImageBackground>

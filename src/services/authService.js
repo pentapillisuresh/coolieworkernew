@@ -1,6 +1,6 @@
 // src/services/authService.js
-import api from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import api from './api';
 
 export const authService = {
   /**
@@ -60,7 +60,7 @@ export const authService = {
   async sendOTP(mobile, role = 'worker') {
     try {
       console.log('📤 Sending OTP to:', mobile);
-      const response = await api.post('/auth/send-otp', { mobile, role });
+      const response = await api.post('/auth/send-worker-otp', { mobile, role });
       console.log('📥 Send OTP response:', response.data);
       return response.data;
     } catch (error) {
@@ -78,17 +78,13 @@ export const authService = {
       console.log('📤 Verifying OTP:', {
         mobile: data.mobile,
         otp: data.otp,
-        name: data.name || 'Worker',
-        role: data.role || 'worker',
+        role: 'worker',
       });
 
       const payload = {
         mobile: data.mobile,
         otp: data.otp,
-        name: data.name || 'Worker',
-        password: data.password || 'temp123',
-        role: data.role || 'worker',
-        profession: data.profession || 'General',
+        role: 'worker',
       };
 
       const response = await api.post('/auth/verify-otp', payload);
@@ -182,6 +178,27 @@ export const authService = {
     }
   },
 
+  /**
+   * Get stored worker from AsyncStorage
+   */
+  async getStoredWorker() {
+    try {
+      const worker = await AsyncStorage.getItem('worker');
+      return worker ? JSON.parse(worker) : null;
+    } catch (error) {
+      console.error('Get stored worker error:', error);
+      return null;
+    }
+  },
+
+  async registerDeviceToken (deviceToken, deviceType){
+    api.post('/auth/device-token', { deviceToken, deviceType });
+  },
+
+  async testNotification (token){
+    api.post('/users/test-notification', { token });
+  },
+  
   /**
    * Get stored token from AsyncStorage
    */

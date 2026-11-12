@@ -12,6 +12,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, ChevronRight, Star, TrendingUp, Award, Rocket, Crown, Zap } from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
+import workerService from "../../services/workerService";
 
 const { width, height } = Dimensions.get("window");
 const C = {
@@ -46,11 +47,18 @@ const EXPERIENCE_OPTIONS = [
     years: 4,
   },
   {
-    id: "5_10",
-    label: "5 – 10 Years",
+    id: "5_7",
+    label: "5 – 7 Years",
     description: "Senior professional",
     icon: "🏆",
-    years: 7,
+    years: 6,
+  },
+  {
+    id: "7_10",
+    label: "7 – 10 Years",
+    description: "Senior professional",
+    icon: "🏆",
+    years: 10,
   },
   {
     id: "10_plus",
@@ -66,6 +74,7 @@ const iconMap = {
   "⭐": TrendingUp,
   "⭐⭐": Award,
   "🏆": Rocket,
+  "🏆🏆": Rocket,
   "👑": Crown,
 };
 
@@ -75,13 +84,16 @@ export default function ExperienceScreen() {
   const { updateRegistration, registrationData } = useAppStore();
   const [selected, setSelected] = useState(registrationData.experience || null);
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (!selected) return;
     const expOption = EXPERIENCE_OPTIONS.find(e => e.id === selected);
     updateRegistration({ 
       experience: selected,
       experienceYears: expOption?.years || 0,
     });
+
+    const workerDataResponce=await workerService.updateProfile({experience:expOption?.years || 0});
+
     router.push("/register/bank");
   };
 

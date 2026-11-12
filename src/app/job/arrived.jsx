@@ -61,7 +61,7 @@ export default function ArrivedScreen() {
       console.error("Arrive update error:", error);
       // Continue anyway - user can still proceed
     }
-    router.push("/job/otp");
+    router.push("./otp");
   };
 
   if (isLoading) {

@@ -23,8 +23,9 @@ export const jobService = {
    * Get job by ID
    */
   async getJobById(id) {
+    console.log("jobID::",id)
     try {
-      const response = await api.get(`/jobs/${id}`);
+      const response = await api.get(`/jobs/${id}/byworker`);
       return response.data.data;
     } catch (error) {
       console.error('Get job error:', error);
@@ -45,12 +46,22 @@ export const jobService = {
     }
   },
 
+  async onTheWay(id) {
+    try {
+      const response = await api.put(`/jobs/${id}/on-the-way`);
+      return response.data.data;
+    } catch (error) {
+      console.error('Accept job error:', error);
+      throw error.response?.data || { error: 'Failed to accept job' };
+    }
+  },
+
   /**
    * Arrive at location
    */
-  async arriveAtLocation(id, coordinates) {
+  async arriveAtLocation(id) {
     try {
-      const response = await api.put(`/jobs/${id}/arrive`, coordinates);
+      const response = await api.put(`/jobs/${id}/arrive`);
       return response.data.data;
     } catch (error) {
       console.error('Arrive at location error:', error);

@@ -4,7 +4,7 @@ import React from 'react';
 export const PROVIDER_GOOGLE = 'google';
 export const PROVIDER_DEFAULT = undefined;
 
-const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || AIzaSyC3MxW6PXeGxkCDCg-d4-_97hUEB8uS91w;
 
 const MapView = React.forwardRef((props, ref) => {
   return (

@@ -1,28 +1,8 @@
 import { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  ActivityIndicator,
-} from "react-native";
+import {View,Text,ScrollView,TouchableOpacity,Alert,Dimensions,ImageBackground,StatusBar,ActivityIndicator} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  ArrowLeft,
-  ChevronRight,
-  Edit2,
-  CheckCircle,
-  User,
-  MapPin,
-  Briefcase,
-  CreditCard,
-  FileText,
-} from "lucide-react-native";
+import {ArrowLeft,ChevronRight,Edit2,CheckCircle,User,MapPin,Briefcase,CreditCard,FileText} from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import authService from "@/services/authService";
 import workerService from "@/services/workerService";
@@ -146,7 +126,7 @@ const EXPERIENCE_OPTIONS = {
 export default function ReviewScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { registrationData, user, phoneNumber, setAuth, setLoading } = useAppStore();
+  const { registrationData, setAuth, setLoading } = useAppStore();
   const {
     category,
     subcategory,
@@ -171,73 +151,14 @@ export default function ReviewScreen() {
     setLoading(true);
 
     try {
-      // 1. Register the user with OTP flow
-      // First, check if user already exists
-      let userData;
-      
-      try {
-        // Try to login first (if user exists)
-        const loginResponse = await authService.login(phoneNumber, "temp123");
-        userData = loginResponse.user;
-      } catch (loginError) {
-        // User doesn't exist, create new user via OTP verification
-        // Note: This would normally be done during OTP verification
-        // For registration completion, we'll use the stored user data
-        console.log("User needs to be created during registration");
-      }
+     const user=await authService.getStoredUser();
+     console.log("user::",user)
+     const worker=await authService.getStoredWorker();
+     console.log("worker::",worker)
+     const token=await authService.getStoredToken();
+     console.log("token::",token)
 
-      // 2. Register as worker
-      const workerData = {
-        profession: category?.name || "General",
-        experience: registrationData.experienceYears || 0,
-        description: `Specialized in ${subcategory?.map(s => s.name).join(", ") || category?.name || ""}`,
-      };
-
-      let worker;
-      try {
-        worker = await workerService.registerWorker(workerData);
-      } catch (workerError) {
-        console.log("Worker registration error:", workerError);
-        // If worker already exists, try to get profile
-        try {
-          worker = await workerService.getMyProfile();
-        } catch (getError) {
-          console.log("Could not get worker profile:", getError);
-        }
-      }
-
-      // 3. Upload documents if any
-      if (documents && Object.keys(documents).length > 0) {
-        for (const [docId, docData] of Object.entries(documents)) {
-          if (docData && docData.filePath) {
-            // Documents were already uploaded during document screen
-            console.log(`Document ${docId} already uploaded:`, docData);
-          }
-        }
-      }
-
-      // 4. Save bank details
-      if (bank && bank.accountNumber) {
-        try {
-          await workerService.saveBankDetails({
-            accountHolderName: bank.accountHolderName,
-            bankName: bank.bankName,
-            accountNumber: bank.accountNumber,
-            ifscCode: bank.ifscCode,
-            upiId: bank.upiId || "",
-          });
-        } catch (bankError) {
-          console.log("Bank details save error:", bankError);
-          // Continue anyway - bank details can be added later
-        }
-      }
-
-      // 5. Update registration completion
-      // Set user as authenticated (will redirect to pending approval)
-      if (user) {
-        setAuth(user.id, user);
-      }
-
+     setAuth(token, user, worker);
       // Navigate to pending verification
       router.replace("/register/pending");
       

@@ -1,33 +1,12 @@
 import { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  FlatList,
-  TextInput,
-  Modal,
-  Alert,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Dimensions, Image, ImageBackground, StatusBar, FlatList, TextInput, Modal, Alert, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  ArrowLeft,
-  ChevronRight,
-  Check,
-  X,
-  UserPlus,
-  Trash2,
-  Users,
-} from "lucide-react-native";
+import { ArrowLeft, ChevronRight, Check, X, UserPlus, Trash2, Users } from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import serviceService from "@/services/serviceService";
-
 const { width, height } = Dimensions.get("window");
+const CARD_W = (width - 54) / 2;
 const C = {
   navy: "#0D1B2A",
   orange: "#FF6B35",
@@ -121,6 +100,7 @@ export default function SubcategoryScreen() {
   };
 
   const handleContinue = () => {
+    console.log("subcat_Reg::", registrationData)
     updateRegistration({
       subcategory: selectedSubs,
       selectedSkills,
@@ -136,72 +116,81 @@ export default function SubcategoryScreen() {
       <TouchableOpacity
         onPress={() => toggleSubcategory(sub)}
         style={{
+          width: CARD_W,
           backgroundColor: isSel ? C.orange : C.white,
           borderRadius: 16,
-          padding: 16,
-          marginBottom: 10,
+          paddingVertical: 10,
+          paddingHorizontal: 8,
           borderWidth: isSel ? 0 : 1,
           borderColor: C.border,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 14,
           shadowColor: "#000",
-          shadowOpacity: isSel ? 0.15 : 0.04,
-          shadowRadius: isSel ? 12 : 4,
-          shadowOffset: { width: 0, height: isSel ? 6 : 2 },
-          elevation: isSel ? 8 : 2,
+          shadowOpacity: isSel ? 0.2 : 0.04,
+          shadowRadius: isSel ? 10 : 4,
+          shadowOffset: { width: 0, height: isSel ? 4 : 2 },
+          elevation: isSel ? 6 : 2,
+          opacity: sub.isComingSoon ? 0.5 : 1,
+          marginBottom: 8,
+          alignItems: "center",
         }}
       >
         <View
           style={{
-            width: 48,
-            height: 48,
-            borderRadius: 14,
-            backgroundColor: isSel ? 'rgba(255,255,255,0.2)' : "#F4F6FA",
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: isSel
+              ? "rgba(255,255,255,0.2)"
+              : "#F3F4F6",
             alignItems: "center",
             justifyContent: "center",
+            marginBottom: 4,
           }}
         >
-          <Text style={{ fontSize: 24 }}>
-            {sub.isSupervisor ? "👷‍♂️" : "🔧"}
-          </Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: isSel ? C.white : C.navy,
-              fontSize: 16,
-              fontWeight: "700",
-            }}
-          >
-            {sub.name}
-          </Text>
-          <Text
-            style={{
-              color: isSel ? "rgba(255,255,255,0.7)" : C.text2,
-              fontSize: 12,
-              marginTop: 2,
-            }}
-          >
-            {sub.isSupervisor
-              ? "Manage team & projects"
-              : sub.description || "Individual skilled work"}
-          </Text>
-        </View>
-        {isSel && (
-          <View
+          <Image
+            source={{ uri: sub.image }}
             style={{
               width: 24,
               height: 24,
-              borderRadius: 12,
-              backgroundColor: C.white,
-              alignItems: "center",
-              justifyContent: "center",
+            }}
+            resizeMode="contain"
+          />
+        </View>
+
+        <Text
+          style={{
+            color: isSel ? C.white : C.navy,
+            fontSize: 11,
+            fontWeight: "700",
+            marginBottom: 1,
+            textAlign: "center",
+          }}
+          numberOfLines={2}
+        >
+          rr{sub.name}
+        </Text>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 3,
+          }}
+        >
+          <Users
+            size={8}
+            color={isSel ? "rgba(255,255,255,0.7)" : C.text2}
+          />
+
+          <Text
+            style={{
+              color: isSel ? "rgba(255,255,255,0.7)" : C.text2,
+              fontSize: 8,
+              fontWeight: "500",
             }}
           >
-            <Check size={16} color={C.orange} strokeWidth={3} />
-          </View>
-        )}
+            {sub.Services?.length || 0} services
+          </Text>
+        </View>
       </TouchableOpacity>
     );
   };
@@ -268,7 +257,7 @@ export default function SubcategoryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
+
       {/* Full Screen Background Image */}
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
@@ -336,7 +325,7 @@ export default function SubcategoryScreen() {
                 STEP 2 OF 7 — SUBCATEGORY
               </Text>
             </View>
-            
+
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
               <Text style={{ fontSize: 22 }}>{cat.emoji || "🔧"}</Text>
               <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
@@ -404,7 +393,15 @@ export default function SubcategoryScreen() {
                     data={subcategories}
                     renderItem={renderSubcategoryItem}
                     keyExtractor={(item) => item.id.toString()}
-                    scrollEnabled={false}
+                    numColumns={2}
+                    columnWrapperStyle={{
+                      justifyContent: 'space-between',
+                      gap: 6,
+                    }}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{
+                      paddingBottom: 6,
+                    }}
                   />
 
                   {/* Supervisor Team Management */}
@@ -546,32 +543,85 @@ export default function SubcategoryScreen() {
                       const isSel = selectedSubs.some((s) => s.id === sub.id);
                       return (
                         <TouchableOpacity
-                          key={sub.id}
                           onPress={() => toggleSubcategory(sub)}
+                          key={sub.id}
                           style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            gap: 8,
-                            paddingHorizontal: 16,
-                            paddingVertical: 10,
-                            borderRadius: 20,
-                            borderWidth: 2,
-                            borderColor: isSel ? C.orange : C.border,
+                            width: CARD_W,
                             backgroundColor: isSel ? C.orange : C.white,
-                            marginRight: 10,
-                            marginBottom: 10,
+                            borderRadius: 16,
+                            paddingVertical: 10,
+                            paddingHorizontal: 8,
+                            borderWidth: isSel ? 0 : 1,
+                            borderColor: C.border,
+                            shadowColor: "#000",
+                            shadowOpacity: isSel ? 0.2 : 0.04,
+                            shadowRadius: isSel ? 10 : 4,
+                            shadowOffset: { width: 0, height: isSel ? 4 : 2 },
+                            elevation: isSel ? 6 : 2,
+                            opacity: sub.isComingSoon ? 0.5 : 1,
+                            marginBottom: 8,
+                            alignItems: "center",
                           }}
                         >
-                          <Text
+                          <View
                             style={{
-                              color: isSel ? C.white : C.navy,
-                              fontSize: 14,
-                              fontWeight: isSel ? "700" : "600",
+                              width: 40,
+                              height: 40,
+                              borderRadius: 20,
+                              backgroundColor: isSel
+                                ? "rgba(255,255,255,0.2)"
+                                : "#F3F4F6",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              marginBottom: 4,
                             }}
                           >
-                            {sub.name}
-                          </Text>
-                          {isSel && <Check size={14} color={C.white} strokeWidth={3} />}
+                            <Image
+                              source={{ uri: sub.image }}
+                              style={{
+                                width: 24,
+                                height: 24,
+                              }}
+                              resizeMode="contain"
+                            />
+                          </View>
+                          <View>
+                            <Text
+                              style={{
+                                color: isSel ? C.white : C.navy,
+                                fontSize: 11,
+                                fontWeight: "700",
+                                marginBottom: 1,
+                                textAlign: "center",
+                              }}
+                              numberOfLines={2}
+                            >
+                              {sub.name}
+                            </Text>
+                          </View>
+
+                          <View
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              gap: 3,
+                            }}
+                          >
+                            <Users
+                              size={8}
+                              color={isSel ? "rgba(255,255,255,0.7)" : C.text2}
+                            />
+
+                            <Text
+                              style={{
+                                color: isSel ? "rgba(255,255,255,0.7)" : C.text2,
+                                fontSize: 8,
+                                fontWeight: "500",
+                              }}
+                            >
+                              {sub.Services?.length || 0} services
+                            </Text>
+                          </View>
                         </TouchableOpacity>
                       );
                     })}

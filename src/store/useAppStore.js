@@ -3,6 +3,7 @@ import authService from '../services/authService';
 import workerService from '../services/workerService';
 import notificationService from '../services/notificationService';
 import earningsService from '../services/earningsService';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const useAppStore = create((set, get) => ({
   // ─── Auth State ──────────────────────────────────────────────────────
@@ -24,7 +25,7 @@ const useAppStore = create((set, get) => ({
 
   // ─── Online Status ──────────────────────────────────────────────────
   isOnline: false,
-
+  status: "",
   // ─── Notifications ──────────────────────────────────────────────────
   unreadNotifications: 0,
 
@@ -57,7 +58,7 @@ const useAppStore = create((set, get) => ({
     try {
       const user = await authService.getStoredUser();
       const token = await authService.getStoredToken();
-      
+
       if (user && token) {
         set({
           user,
@@ -65,23 +66,26 @@ const useAppStore = create((set, get) => ({
           isLoading: false,
           isInitialized: true,
         });
-        
+
         // Fetch fresh profile
         try {
           const profile = await authService.getProfile();
-          if (profile?.user) {
-            set({ user: profile.user });
-            if (profile.worker) {
-              set({ worker: profile.worker });
-              await authService.updateWorkerStore(profile.worker);
+          if (profile?.data?.user) {
+            set({ user: profile?.data?.user });
+            if (profile?.data?.worker) {
+              set({ worker: profile?.data?.worker });
+              set({ status: profile?.data?.worker?.status });
+              set({
+                isOnline: profile?.data?.worker?.status !== "inactive"
+              });
             }
           }
         } catch (err) {
           console.error('Profile refresh error:', err);
         }
-        
+
         // Fetch unread notification count
-        get().fetchUnreadCount();
+        // get().fetchUnreadCount();
       } else {
         set({ isLoading: false, isInitialized: true });
       }
@@ -107,7 +111,7 @@ const useAppStore = create((set, get) => ({
       isAuthenticated: true,
       error: null,
     });
-    get().fetchUnreadCount();
+    // get().fetchUnreadCount();
   },
 
   logout: async () => {

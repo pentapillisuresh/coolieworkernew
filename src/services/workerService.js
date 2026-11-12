@@ -77,7 +77,7 @@ export const workerService = {
    */
   async getStats() {
     try {
-      const response = await api.get('/workers/stats');
+      const response = await api.get('/workers/user/stats');
       return response.data.data;
     } catch (error) {
       console.error('Get stats error:', error);

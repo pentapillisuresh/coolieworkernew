@@ -1,33 +1,16 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  Image,
-} from "react-native";
+import {View,Text,ScrollView,TextInput,TouchableOpacity,Alert,Dimensions,ImageBackground,StatusBar,Image,ActivityIndicator} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as ImagePicker from 'expo-image-picker';
-import {
-  ArrowLeft,
-  ChevronRight,
-  User,
-  Calendar,
-  MapPin,
-  Building,
-  Hash,
-  Camera,
-} from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import {ArrowLeft,Notebook,Mail,ChevronRight,Phone,User,Calendar,MapPin,Building,Hash,Camera} from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import { uploadService } from "@/services/uploadService";
+import api from "@/services/api";
+import authService from "../../services/authService";
 
 const { width, height } = Dimensions.get("window");
+
 const C = {
   white: "#FFFFFF",
   orange: "#FF6B35",
@@ -36,9 +19,12 @@ const C = {
   card: "#FFFFFF",
   text2: "#6B7280",
   border: "#E5E7EB",
+  success: "#10B981",
+  error: "#EF4444",
 };
 
-function FormField({ label, icon: Icon, required, children }) {
+// ─── Small reusable components ─────────────────────────────
+function FormField({ label, required, children }) {
   return (
     <View style={{ marginBottom: 16 }}>
       <Text
@@ -94,10 +80,25 @@ const GENDERS = [
 export default function PersonalDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { updateRegistration, registrationData, setLoading } = useAppStore();
+  const { updateRegistration, registrationData, setAuth } = useAppStore();
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  // Store both: local preview URI + remote URL
+  const [localPhotoUri, setLocalPhotoUri] = useState(
+    registrationData?.details?.profilePhoto || null
+  );
+  const [remotePhotoUrl, setRemotePhotoUrl] = useState(
+    registrationData?.details?.profilePhotoRemote || null
+  );
+
   const [form, setForm] = useState({
     fullName: registrationData?.details?.fullName || "",
+    experience: registrationData?.details?.experience || "",
+    description: registrationData?.details?.description || "",
+    mobile: registrationData?.details?.mobile || "",
+    email: registrationData?.details?.email || "",
     dob: registrationData?.details?.dob || "",
     gender: registrationData?.details?.gender || "",
     address: registrationData?.details?.address || "",
@@ -105,20 +106,26 @@ export default function PersonalDetailsScreen() {
     state: registrationData?.details?.state || "",
     pincode: registrationData?.details?.pincode || "",
   });
-  const [profilePhoto, setProfilePhoto] = useState(
-    registrationData?.details?.profilePhoto || null
-  );
-  const [uploading, setUploading] = useState(false);
 
   const up = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
+  // ─── Validation: only truly required fields ──────────────
   const isValid =
-    form.fullName && form.dob && form.gender && form.address && form.city;
+    form.fullName?.trim() &&
+    form.mobile?.trim() &&
+    form.dob?.trim() &&
+    form.gender &&
+    form.address?.trim() &&
+    form.city?.trim();
 
+  // ─── Photo pickers ────────────────────────────────────────
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission Denied', 'Sorry, we need camera roll permissions to upload photo.');
+    if (status !== "granted") {
+      Alert.alert(
+        "Permission Denied",
+        "Sorry, we need camera roll permissions to upload photo."
+      );
       return;
     }
 
@@ -129,17 +136,18 @@ export default function PersonalDetailsScreen() {
       quality: 0.8,
     });
 
-    if (!result.canceled) {
-      setProfilePhoto(result.assets[0].uri);
-      // Upload the photo immediately
-      await uploadPhoto(result.assets[0]);
+    if (!result.canceled && result.assets?.[0]) {
+      await handleAsset(result.assets[0]);
     }
   };
 
   const takePhoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission Denied', 'Sorry, we need camera permissions to take photo.');
+    if (status !== "granted") {
+      Alert.alert(
+        "Permission Denied",
+        "Sorry, we need camera permissions to take photo."
+      );
       return;
     }
 
@@ -149,92 +157,183 @@ export default function PersonalDetailsScreen() {
       quality: 0.8,
     });
 
-    if (!result.canceled) {
-      setProfilePhoto(result.assets[0].uri);
-      await uploadPhoto(result.assets[0]);
-    }
-  };
-
-  const uploadPhoto = async (asset) => {
-    setUploading(true);
-    try {
-      const response = await uploadService.uploadSingle(asset);
-      if (response.success && response.data) {
-        setProfilePhoto(response.data.fullUrl);
-        up('profilePhoto', response.data.fullUrl);
-      }
-    } catch (error) {
-      console.error('Upload photo error:', error);
-      Alert.alert('Error', 'Failed to upload photo. Please try again.');
-    } finally {
-      setUploading(false);
+    if (!result.canceled && result.assets?.[0]) {
+      await handleAsset(result.assets[0]);
     }
   };
 
   const showImageOptions = () => {
     Alert.alert(
-      'Upload Photo',
-      'Choose an option',
+      "Upload Photo",
+      "Choose an option",
       [
-        { text: 'Take Photo', onPress: takePhoto },
-        { text: 'Choose from Gallery', onPress: pickImage },
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Take Photo", onPress: takePhoto },
+        { text: "Choose from Gallery", onPress: pickImage },
+        {
+          text: "Remove Photo",
+          style: "destructive",
+          onPress: () => {
+            setLocalPhotoUri(null);
+            setRemotePhotoUrl(null);
+          },
+        },
+        { text: "Cancel", style: "cancel" },
       ],
       { cancelable: true }
     );
   };
 
+  // ─── Upload asset → get signed URL for display ────────────
+  const handleAsset = async (asset) => {
+    if (!asset?.uri) {
+      Alert.alert("Error", "No image selected");
+      return;
+    }
+
+    // Set local preview immediately
+    setLocalPhotoUri(asset.uri);
+    setUploading(true);
+
+    try {
+      // 1. Build file object for upload service
+      const file = {
+        uri: asset.uri,
+        type: asset.mimeType || "image/jpeg",
+        fileName:
+          asset.fileName || `profile_${Date.now()}.jpg`,
+      };
+
+      // 2. Upload to backend (which uploads to GCS)
+      const uploadRes = await uploadService.uploadSingle(file, "profile");
+      console.log("Upload response:", uploadRes);
+
+      if (!uploadRes?.success || !uploadRes?.data?.path) {
+        throw new Error(uploadRes?.error || "Upload failed");
+      }
+
+      const uploadedPath = uploadRes.data.path;
+
+      // 3. Get signed READ URL for display
+      try {
+        const readRes = await uploadService.getReadSignedUrl(uploadedPath);
+        console.log("Signed read response:", readRes);
+
+        // Handle various response shapes
+        const signedUrl =
+          readRes?.data?.url ||
+          readRes?.url ||
+          readRes?.data ||
+          null;
+        setRemotePhotoUrl(uploadedPath)
+        // if (signedUrl && typeof signedUrl === "string") {
+        //   setRemotePhotoUrl(signedUrl);
+        // } else {
+        //   // Fallback: use fullUrl from upload response if bucket is public
+        //   if (uploadRes.data.fullUrl) {
+        //     setRemotePhotoUrl(uploadRes.data.fullUrl);
+        //   }
+        // }
+      } catch (err) {
+        console.warn("Signed URL fetch failed, using fullUrl fallback:", err);
+        if (uploadRes.data.fullUrl) {
+          setRemotePhotoUrl(uploadRes.data.fullUrl);
+        }
+      }
+    } catch (err) {
+      console.error("Upload error:", err);
+      Alert.alert(
+        "Upload Failed",
+        err?.message || "Could not upload photo. Please try again."
+      );
+      // Keep local preview so user can retry — but mark as not uploaded
+      setRemotePhotoUrl(null);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // ─── Submit registration ─────────────────────────────────
   const handleNext = async () => {
     if (!isValid) {
       Alert.alert("Required Fields", "Please fill in all required fields.");
       return;
     }
 
+    // Save to store
+    updateRegistration({
+      details: {
+        ...form,
+        profilePhoto: localPhotoUri,
+        profilePhotoRemote: remotePhotoUrl,
+      },
+    });
+
     setIsSubmitting(true);
+
     try {
-      // Update registration data
-      updateRegistration({ 
-        details: { 
-          ...form,
-          profilePhoto: profilePhoto,
-        } 
-      });
-      
-      // If we have a profile photo URL, we're good
-      router.push("/register/documents");
+      const registerPayload = {
+        mobile: registrationData?.mobile || form.mobile,
+        name: form.fullName,
+        email: form.email,
+        role: "worker",
+        profession:
+          registrationData?.subcategory
+            ?.map((item) => item.name)
+            .join(", ") || "",
+        experience: Number(form.experience) || 0,
+        description: form.description || "",
+        profileImage: remotePhotoUrl || null,
+      };
+
+      console.log("REGISTER PAYLOAD:", registerPayload);
+
+      const res = await api.post("/auth/register", registerPayload);
+      console.log("REGISTER RESPONSE:", res.data);
+
+      if (res.data?.success) {
+        // Update store with backend response (user id, worker id, etc.)
+        setAuth(res.data?.token, res.data?.user, res.data?.worker)
+        updateRegistration({ user: res.data.user, worker: res.data.worker });
+        router.push("/register/documents");
+      } else {
+        Alert.alert(
+          "Registration Failed",
+          res.data?.error || "Please try again."
+        );
+      }
     } catch (error) {
-      console.error("Save details error:", error);
-      Alert.alert("Error", "Failed to save details. Please try again.");
+      console.error("Register error:", error);
+      Alert.alert(
+        "Error",
+        error?.response?.data?.error ||
+        error.message ||
+        "Failed to save details. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const displayUri = localPhotoUri || remotePhotoUrl;
+
+  // ─── Render ───────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
-      {/* Full Screen Background Image */}
+
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
-        style={{
-          flex: 1,
-          width: width,
-          height: height,
-        }}
+        style={{ flex: 1, width, height }}
         resizeMode="cover"
       >
-        {/* Dark Overlay */}
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(13, 27, 42, 0.6)',
-        }} />
+        <View
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "rgba(13, 27, 42, 0.6)",
+          }}
+        />
 
-        {/* Content Container */}
         <View
           style={{
             flex: 1,
@@ -242,7 +341,7 @@ export default function PersonalDetailsScreen() {
             paddingHorizontal: 16,
           }}
         >
-          {/* Back Button */}
+          {/* Back */}
           <TouchableOpacity
             onPress={() => router.back()}
             style={{
@@ -277,20 +376,32 @@ export default function PersonalDetailsScreen() {
                   backgroundColor: C.orange,
                 }}
               />
-              <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "600" }}>
+              <Text
+                style={{
+                  color: "rgba(255,255,255,0.5)",
+                  fontSize: 10,
+                  fontWeight: "600",
+                }}
+              >
                 STEP 3 OF 7 — PERSONAL DETAILS
               </Text>
             </View>
-            
+
             <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
               About You
             </Text>
-            <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 2 }}>
+            <Text
+              style={{
+                color: "rgba(255,255,255,0.6)",
+                fontSize: 12,
+                marginTop: 2,
+              }}
+            >
               Fill in your personal information
             </Text>
           </View>
 
-          {/* Progress Bar */}
+          {/* Progress */}
           <View
             style={{
               height: 2,
@@ -310,11 +421,11 @@ export default function PersonalDetailsScreen() {
             />
           </View>
 
-          {/* Main Card */}
+          {/* Card */}
           <View
             style={{
               flex: 1,
-              backgroundColor: 'rgba(255,255,255,0.95)',
+              backgroundColor: "rgba(255,255,255,0.95)",
               borderRadius: 20,
               padding: 12,
               shadowColor: "#000",
@@ -325,7 +436,7 @@ export default function PersonalDetailsScreen() {
               marginBottom: 8,
             }}
           >
-            <ScrollView 
+            <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 10 }}
             >
@@ -340,27 +451,18 @@ export default function PersonalDetailsScreen() {
                     width: 80,
                     height: 80,
                     borderRadius: 40,
-                    backgroundColor: profilePhoto ? 'transparent' : "#E5E7EB",
+                    backgroundColor: displayUri ? "transparent" : "#E5E7EB",
                     alignItems: "center",
                     justifyContent: "center",
                     borderWidth: 3,
-                    borderColor: profilePhoto ? C.orange : C.border,
-                    shadowColor: profilePhoto ? C.orange : "#000",
-                    shadowOpacity: 0.2,
-                    shadowRadius: 10,
-                    shadowOffset: { width: 0, height: 4 },
-                    elevation: 6,
-                    overflow: 'hidden',
+                    borderColor: displayUri ? C.orange : C.border,
+                    overflow: "hidden",
                   }}
                 >
-                  {profilePhoto ? (
+                  {displayUri ? (
                     <Image
-                      source={{ uri: profilePhoto }}
-                      style={{
-                        width: 80,
-                        height: 80,
-                        borderRadius: 40,
-                      }}
+                      source={{ uri: displayUri }}
+                      style={{ width: 80, height: 80, borderRadius: 40 }}
                     />
                   ) : (
                     <Camera size={28} color="#9CA3AF" />
@@ -373,15 +475,16 @@ export default function PersonalDetailsScreen() {
                     paddingVertical: 4,
                     borderRadius: 20,
                     marginTop: -10,
-                    shadowColor: C.orange,
-                    shadowOpacity: 0.4,
-                    shadowRadius: 8,
-                    shadowOffset: { width: 0, height: 4 },
-                    elevation: 6,
                   }}
                 >
-                  <Text style={{ color: C.white, fontSize: 10, fontWeight: "800" }}>
-                    {uploading ? "Uploading..." : profilePhoto ? "✓ Photo Uploaded" : "Upload Photo"}
+                  <Text
+                    style={{ color: C.white, fontSize: 10, fontWeight: "800" }}
+                  >
+                    {uploading
+                      ? "Uploading..."
+                      : displayUri
+                        ? "✓ Photo Added"
+                        : "Upload Photo"}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -392,6 +495,17 @@ export default function PersonalDetailsScreen() {
                   placeholder="As per Aadhaar / ID"
                   value={form.fullName}
                   onChangeText={(v) => up("fullName", v)}
+                />
+              </FormField>
+
+              <FormField label="E-mail">
+                <Input
+                  icon={Mail}
+                  placeholder="E-mail"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={form.email}
+                  onChangeText={(v) => up("email", v)}
                 />
               </FormField>
 
@@ -413,12 +527,14 @@ export default function PersonalDetailsScreen() {
                       onPress={() => up("gender", g.id)}
                       style={{
                         flex: 1,
-                        backgroundColor: form.gender === g.id ? C.orange : C.white,
+                        backgroundColor:
+                          form.gender === g.id ? C.orange : C.white,
                         borderRadius: 12,
                         paddingVertical: 10,
                         alignItems: "center",
                         borderWidth: 2,
-                        borderColor: form.gender === g.id ? C.orange : C.border,
+                        borderColor:
+                          form.gender === g.id ? C.orange : C.border,
                       }}
                     >
                       <Text style={{ fontSize: 18 }}>{g.emoji}</Text>
@@ -445,6 +561,31 @@ export default function PersonalDetailsScreen() {
                   onChangeText={(v) => up("address", v)}
                 />
               </FormField>
+
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <FormField label="Mobile" required>
+                    <Input
+                      icon={Phone}
+                      placeholder="Mobile"
+                      keyboardType="phone-pad"
+                      maxLength={10}
+                      value={form.mobile}
+                      onChangeText={(v) => up("mobile", v)}
+                    />
+                  </FormField>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <FormField label="Experience (yrs)">
+                    <Input
+                      placeholder="e.g., 5"
+                      keyboardType="numeric"
+                      value={form.experience}
+                      onChangeText={(v) => up("experience", v)}
+                    />
+                  </FormField>
+                </View>
+              </View>
 
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <View style={{ flex: 1 }}>
@@ -478,34 +619,47 @@ export default function PersonalDetailsScreen() {
                   maxLength={6}
                 />
               </FormField>
+
+              <FormField label="Description">
+                <Input
+                  icon={Notebook}
+                  placeholder="Tell us about your skills"
+                  multiline
+                  numberOfLines={3}
+                  value={form.description}
+                  onChangeText={(v) => up("description", v)}
+                />
+              </FormField>
             </ScrollView>
           </View>
 
-          {/* Continue Button */}
+          {/* Continue */}
           <TouchableOpacity
             onPress={handleNext}
             disabled={!isValid || isSubmitting || uploading}
             style={{
-              backgroundColor: isValid && !isSubmitting && !uploading ? C.orange : "#D1D5DB",
+              backgroundColor:
+                isValid && !isSubmitting && !uploading ? C.orange : "#D1D5DB",
               height: 48,
               borderRadius: 12,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: 6,
-              shadowColor: C.orange,
-              shadowOpacity: isValid && !isSubmitting && !uploading ? 0.3 : 0,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: isValid && !isSubmitting && !uploading ? 6 : 0,
               marginBottom: insets.bottom + 6,
               opacity: isValid && !isSubmitting && !uploading ? 1 : 0.6,
             }}
           >
-            <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
-              {isSubmitting ? "Saving..." : "Next: Documents"}
-            </Text>
-            <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+            {isSubmitting ? (
+              <ActivityIndicator color={C.white} />
+            ) : (
+              <>
+                <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
+                  Next: Documents
+                </Text>
+                <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </ImageBackground>

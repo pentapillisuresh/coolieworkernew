@@ -17,8 +17,21 @@ import { DeviceErrorBoundaryWrapper } from './__create/DeviceErrorBoundary';
 import { initTestFlightLogger } from './__create/testflight-logger';
 import App from './entrypoint';
 import AnythingMenu from './src/__create/anything-menu';
+import {
+  getMessaging,
+  setBackgroundMessageHandler,
+} from '@react-native-firebase/messaging';
 
 initTestFlightLogger();
+
+const firebaseMessaging = getMessaging();
+
+setBackgroundMessageHandler(
+  firebaseMessaging,
+  async remoteMessage => {
+    console.log('Message handled in the background!', remoteMessage);
+  }
+);
 
 if (__DEV__ || process.env.EXPO_PUBLIC_CREATE_ENV === 'DEVELOPMENT') {
   LogBox.ignoreAllLogs();

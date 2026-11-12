@@ -23,6 +23,7 @@ export const notificationService = {
    * Mark notification as read
    */
   async markAsRead(id) {
+    console.log("notify ID::",id)
     try {
       const response = await api.put(`/notifications/${id}/read`);
       return response.data.data;

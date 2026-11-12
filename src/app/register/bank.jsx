@@ -1,31 +1,8 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  Modal,
-  FlatList,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  ActivityIndicator,
-} from "react-native";
+import {View,Text,ScrollView,TextInput,TouchableOpacity,Alert,Modal,FlatList,Dimensions,ImageBackground,StatusBar,ActivityIndicator} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  ArrowLeft,
-  ChevronRight,
-  ShieldCheck,
-  CreditCard,
-  Landmark,
-  Hash,
-  AtSign,
-  ChevronDown,
-  X,
-} from "lucide-react-native";
+import {ArrowLeft,ChevronRight,ShieldCheck,CreditCard,Landmark,Hash,AtSign,ChevronDown,X} from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import workerService from "@/services/workerService";
 
@@ -111,6 +88,7 @@ export default function BankDetailsScreen() {
   const [form, setForm] = useState({
     accountHolderName: registrationData.bank?.accountHolderName || "",
     bankName: registrationData.bank?.bankName || "",
+    branchName: registrationData.bank?.branchName || "",
     accountNumber: registrationData.bank?.accountNumber || "",
     ifscCode: registrationData.bank?.ifscCode || "",
     upiId: registrationData.bank?.upiId || "",
@@ -143,6 +121,7 @@ export default function BankDetailsScreen() {
         await workerService.saveBankDetails({
           accountHolderName: form.accountHolderName,
           bankName: form.bankName,
+          branchName: form.branchName,
           accountNumber: form.accountNumber,
           ifscCode: form.ifscCode,
           upiId: form.upiId,
@@ -353,6 +332,14 @@ export default function BankDetailsScreen() {
                 </TouchableOpacity>
               </View>
 
+              <Input
+                label="Branch Name"
+                icon={Hash}
+                required
+                placeholder="Enter Branch Name"
+                value={form.branchName}
+                onChangeText={(v) => up("branchName", v)}
+              />
               <Input
                 label="Account Number"
                 icon={Hash}

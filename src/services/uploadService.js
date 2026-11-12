@@ -41,7 +41,7 @@ export const uploadService = {
   async uploadMultiple(files) {
     try {
       const formData = new FormData();
-      
+
       files.forEach((file, index) => {
         formData.append('files', {
           uri: file.uri,
@@ -95,7 +95,7 @@ export const uploadService = {
   async uploadJobPhotos(jobId, files, type = 'before') {
     try {
       const formData = new FormData();
-      
+
       files.forEach((file, index) => {
         formData.append('photos', {
           uri: file.uri,
@@ -129,6 +129,15 @@ export const uploadService = {
       throw error.response?.data || { error: 'Failed to delete file' };
     }
   },
-};
+
+
+  async getReadSignedUrl(filePath) {
+    console.log('filePath::', filePath);
+  
+    const res = await api.post(`/upload/signed-read?path=${filePath}`, {
+    });
+    return res.data.data.url;
+  }
+  };
 
 export default uploadService;

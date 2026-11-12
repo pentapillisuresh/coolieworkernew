@@ -1,47 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Switch,
-  Dimensions,
-  Image,
-  StatusBar,
-  RefreshControl,
-  Alert,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Switch, Dimensions, Image, StatusBar, RefreshControl, Alert, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Bell,
-  MapPin,
-  Star,
-  Zap,
-  ChevronRight,
-  Shield,
-  Users,
-  Clock,
-  TrendingUp,
-  Briefcase,
-  Calendar,
-  Award,
-  CheckCircle,
-  X,
-  Wallet,
-  GraduationCap,
-  Headphones,
-  Wifi,
-  WifiOff,
-  CircleUser,
-} from "lucide-react-native";
+import { Bell, MapPin, Star, Zap, ChevronRight, Shield, Users, Clock, TrendingUp, Briefcase, Calendar, Award, CheckCircle, X, Wallet, GraduationCap, Headphones, Wifi, WifiOff, CircleUser } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import useAppStore from "@/store/useAppStore";
 import jobService from "@/services/jobService";
 import workerService from "@/services/workerService";
-import earningsService from "@/services/earningsService";
-import notificationService from "@/services/notificationService";
 import { useSocket } from "@/hooks/useSocket";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getMessaging,onMessage} from '@react-native-firebase/messaging';
+import authService from "../../services/authService";
+import getFcmToken from "../../utils/fcmToken";
 
 const { width, height } = Dimensions.get("window");
 const C = {
@@ -51,7 +20,7 @@ const C = {
   text2: "#6B7280",
   border: "#E5E7EB",
   success: "#10B981",
-  warning: "#F59E0B",
+  warning: "#FFD700",
   dark: "#1A1A2E",
 };
 
@@ -85,37 +54,27 @@ function StatCard({ label, value, sub, color, icon: Icon }) {
       >
         <Icon size={16} color={color || C.dark} />
       </View>
-      <Text
-        style={{
-          color: color || C.dark,
-          fontSize: 20,
-          fontWeight: "900",
-        }}
-      >
+      <Text style={{ color: color || C.dark, fontSize: 20, fontWeight: "900" }}>
         {value}
       </Text>
-      <Text
-        style={{ color: C.dark, fontSize: 12, fontWeight: "700", marginTop: 2 }}
-      >
+      <Text style={{ color: C.dark, fontSize: 12, fontWeight: "700", marginTop: 2 }}>
         {label}
       </Text>
       {sub && (
-        <Text style={{ color: C.text2, fontSize: 10, marginTop: 1 }}>
-          {sub}
-        </Text>
+        <Text style={{ color: C.text2, fontSize: 10, marginTop: 1 }}>{sub}</Text>
       )}
     </View>
   );
 }
 
-function QuickAction({ icon: Icon, label, sub, onPress, color, primary }) {
+function QuickAction({ icon: Icon, label, sub, onPress, color,bgColor, primary }) {
   return (
     <TouchableOpacity
       onPress={onPress}
       style={{
         flex: 1,
         alignItems: "center",
-        backgroundColor: primary ? C.orange : C.white,
+        backgroundColor:bgColor,
         borderRadius: 14,
         paddingVertical: 14,
         paddingHorizontal: 8,
@@ -142,13 +101,7 @@ function QuickAction({ icon: Icon, label, sub, onPress, color, primary }) {
       >
         <Icon size={20} color={primary ? C.white : color} />
       </View>
-      <Text
-        style={{
-          color: primary ? C.white : C.dark,
-          fontSize: 12,
-          fontWeight: "700",
-        }}
-      >
+      <Text style={{ color: primary ? C.white : C.dark, fontSize: 12, fontWeight: "700" }}>
         {label}
       </Text>
       {sub && (
@@ -171,52 +124,86 @@ function QuickAction({ icon: Icon, label, sub, onPress, color, primary }) {
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { 
-    user, 
-    worker, 
-    isOnline, 
-    toggleOnline, 
+  const {
+    user,
+    worker,
+    initialize,
+    isOnline,
+    status,
+    toggleOnline,
     unreadNotifications,
     fetchUnreadCount,
     updateWallet,
     setActiveJob,
   } = useAppStore();
   const { isConnected, joinBookingRoom } = useSocket();
-  
+
   const [pendingJobs, setPendingJobs] = useState([]);
   const [acceptedJobs, setAcceptedJobs] = useState([]);
   const [rejectedJobs, setRejectedJobs] = useState([]);
+  // ✅ Matches the actual /api/workers/stats response
   const [stats, setStats] = useState({
     totalEarned: 0,
     totalJobs: 0,
     rating: 0,
-    todayJobs: 0,
-    todayEarnings: 0,
+    reviewsCount: 0,
+    pendingPayment: 0,
+    isVerified: false,
   });
+
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    registerUserDeviceToken();
+     // 3. Foreground message handler
+     const firebaseMessaging = getMessaging();
+
+     const unsubscribe = onMessage(
+       firebaseMessaging,
+       async remoteMessage => {
+         Alert.alert(
+           'New Notification!',
+           remoteMessage.notification?.body ?? 'You have a new notification.'
+         );
+       }
+     );    return unsubscribe;
+  }, []);
+
+  const registerUserDeviceToken=async ()=>{
+    const deviceToken=await getFcmToken();
+
+    const deviceType = Platform.OS;
+    const res= await authService.registerDeviceToken(deviceToken,deviceType);
+
+    if (res.success) {
+      const testNotificationResponce= await authService.testNotification(deviceToken);
+      console.log("notification send ::",testNotificationResponce)
+    }
+
+  }
+
+  useEffect(() => {
+    initialize()
     loadData();
     fetchUnreadCount();
-    
-    // Set up interval to refresh data
+
     const interval = setInterval(() => {
       if (isOnline) {
         loadPendingJobs();
       }
-    }, 30000); // Every 30 seconds
-    
+    }, 30000);
+
     return () => clearInterval(interval);
   }, [isOnline]);
 
   const loadData = async () => {
+    const token = await AsyncStorage.getItem("authToken");
+    console.log("rrr::", token);
+
     setIsLoading(true);
     try {
-      await Promise.all([
-        loadPendingJobs(),
-        loadStats(),
-      ]);
+      await Promise.all([loadPendingJobs(), loadStats()]);
     } catch (error) {
       console.error("Load data error:", error);
     } finally {
@@ -230,33 +217,38 @@ export default function HomeScreen() {
         setPendingJobs([]);
         return;
       }
-      
-      const result = await jobService.getMyJobs({ 
-        status: 'assigned',
+
+      const result = await jobService.getMyJobs({
+        status: "assigned",
         limit: 20,
       });
-      
-      // Filter out accepted and rejected jobs
-      const filtered = (result?.items || []).filter(
-        job => !acceptedJobs.includes(job.id) && !rejectedJobs.includes(job.id)
+
+      // API returns { currentPage, items, itemsPerPage, totalItems, totalPages }
+      const items = Array.isArray(result?.items) ? result.items : [];
+
+      const filtered = items.filter(
+        (job) => !acceptedJobs.includes(job.id) && !rejectedJobs.includes(job.id)
       );
-      
+
       setPendingJobs(filtered);
     } catch (error) {
       console.error("Load pending jobs error:", error);
+      setPendingJobs([]);
     }
   };
 
   const loadStats = async () => {
     try {
-      // Get worker stats
       const statsData = await workerService.getStats();
+
+      // API shape: { isVerified, pendingPayment, rating, reviewsCount, totalEarned, totalJobs }
       setStats({
-        totalEarned: statsData?.totalEarned || 0,
-        totalJobs: statsData?.totalJobs || 0,
-        rating: statsData?.rating || 0,
-        todayJobs: statsData?.todayJobs || 0,
-        todayEarnings: statsData?.todayEarnings || 0,
+        totalEarned: Number(statsData?.totalEarned) || 0,
+        totalJobs: Number(statsData?.totalJobs) || 0,
+        rating: Number(statsData?.rating) || 0,
+        reviewsCount: Number(statsData?.reviewsCount) || 0,
+        pendingPayment: Number(statsData?.pendingPayment) || 0,
+        isVerified: Boolean(statsData?.isVerified),
       });
     } catch (error) {
       console.error("Load stats error:", error);
@@ -273,7 +265,6 @@ export default function HomeScreen() {
     try {
       await toggleOnline();
       if (!isOnline) {
-        // If going online, refresh jobs
         await loadPendingJobs();
       }
     } catch (error) {
@@ -284,16 +275,15 @@ export default function HomeScreen() {
   const handleAccept = async (jobId) => {
     try {
       await jobService.acceptJob(jobId);
-      setAcceptedJobs(prev => [...prev, jobId]);
+      setAcceptedJobs((prev) => [...prev, jobId]);
       setActiveJob(jobId);
-      
-      // Join booking room for real-time updates
-      const job = pendingJobs.find(j => j.id === jobId);
+
+      const job = pendingJobs.find((j) => j.id === jobId);
       if (job?.bookingId) {
         joinBookingRoom(job.bookingId);
       }
-      
-      router.push('/job/waiting');
+
+      router.push("/job/waiting");
     } catch (error) {
       console.error("Accept job error:", error);
       Alert.alert("Error", "Failed to accept job. Please try again.");
@@ -301,9 +291,8 @@ export default function HomeScreen() {
   };
 
   const handleReject = (jobId) => {
-    setRejectedJobs(prev => [...prev, jobId]);
-    // Remove from pending list
-    setPendingJobs(prev => prev.filter(job => job.id !== jobId));
+    setRejectedJobs((prev) => [...prev, jobId]);
+    setPendingJobs((prev) => prev.filter((job) => job.id !== jobId));
   };
 
   const greeting = () => {
@@ -313,11 +302,12 @@ export default function HomeScreen() {
     return "Good Evening";
   };
 
+  // ✅ Safe formatter — protects against undefined/string values
   const formatCurrency = (amount) => {
-    return `₹${amount.toLocaleString('en-IN')}`;
+    const num = Number(amount) || 0;
+    return `₹${num.toLocaleString("en-IN")}`;
   };
 
-  // Map API job to UI format
   const mapJobToUI = (job) => {
     return {
       id: job.id,
@@ -333,7 +323,7 @@ export default function HomeScreen() {
       status: job.status || "pending",
       location: {
         address: job.Booking?.address || "",
-        shortAddress: job.Booking?.address?.split(',')[0] || "Location",
+        shortAddress: job.Booking?.address?.split(",")[0] || "Location",
         lat: job.Booking?.latitude || 0,
         lng: job.Booking?.longitude || 0,
       },
@@ -345,19 +335,31 @@ export default function HomeScreen() {
       duration: job.Booking?.Service?.duration || "2 hrs",
       instructions: job.Booking?.specialInstructions || "",
       items: job.Booking?.details?.items || [],
-      postedAt: job.assignedAt ? new Date(job.assignedAt).toLocaleTimeString() : "Just now",
+      postedAt: job.assignedAt
+        ? new Date(job.assignedAt).toLocaleTimeString()
+        : "Just now",
       bookingId: job.bookingId,
     };
   };
 
   const pendingJobsUI = pendingJobs.map(mapJobToUI);
   const newJobs = pendingJobsUI.filter(
-    j => !acceptedJobs.includes(j.id) && !rejectedJobs.includes(j.id)
+    (j) => !acceptedJobs.includes(j.id) && !rejectedJobs.includes(j.id)
   );
+
+  // ✅ Single source of truth for verification state
+  const isVerified = stats.isVerified || worker?.isVerified;
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: 'center', alignItems: 'center' }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: C.bg,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
         <ActivityIndicator size="large" color={C.orange} />
         <Text style={{ color: C.text2, marginTop: 12 }}>Loading...</Text>
       </View>
@@ -367,7 +369,7 @@ export default function HomeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar barStyle="dark-content" backgroundColor={C.white} />
-      
+
       {/* Header */}
       <View style={{ backgroundColor: C.white, paddingTop: insets.top }}>
         <View
@@ -390,7 +392,7 @@ export default function HomeScreen() {
                   alignItems: "center",
                   justifyContent: "center",
                   borderWidth: 2,
-                  borderColor: C.orange + '30',
+                  borderColor: C.orange + "30",
                 }}
               >
                 {user?.profilePhoto ? (
@@ -436,13 +438,7 @@ export default function HomeScreen() {
                     borderRadius: 16,
                   }}
                 >
-                  <Text
-                    style={{
-                      color: C.orange,
-                      fontSize: 10,
-                      fontWeight: "700",
-                    }}
-                  >
+                  <Text style={{ color: C.orange, fontSize: 10, fontWeight: "700" }}>
                     {worker?.profession || "Worker"}
                   </Text>
                 </View>
@@ -456,11 +452,7 @@ export default function HomeScreen() {
                     }}
                   >
                     <Text
-                      style={{
-                        color: "#3B82F6",
-                        fontSize: 10,
-                        fontWeight: "700",
-                      }}
+                      style={{ color: "#3B82F6", fontSize: 10, fontWeight: "700" }}
                     >
                       Supervisor
                     </Text>
@@ -469,7 +461,7 @@ export default function HomeScreen() {
               </View>
             </View>
           </View>
-          
+
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <TouchableOpacity
               onPress={handleToggleOnline}
@@ -477,12 +469,12 @@ export default function HomeScreen() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 4,
-                backgroundColor: isOnline ? C.success + '15' : '#F3F4F6',
+                backgroundColor: isOnline ? C.success + "15" : "#F3F4F6",
                 paddingHorizontal: 10,
                 paddingVertical: 6,
                 borderRadius: 20,
                 borderWidth: 1,
-                borderColor: isOnline ? C.success : '#E5E7EB',
+                borderColor: isOnline ? C.success : "#E5E7EB",
               }}
             >
               {isOnline ? (
@@ -542,24 +534,14 @@ export default function HomeScreen() {
         <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
           <Image
             source={require("../../../assets/images/homebanner.png")}
-            style={{
-              width: width - 40,
-              height: 120,
-              borderRadius: 16,
-            }}
+            style={{ width: width - 40, height: 120, borderRadius: 16 }}
             resizeMode="cover"
           />
         </View>
       </View>
 
       {/* Content */}
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: C.bg,
-          paddingTop: 4,
-        }}
-      >
+      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: 4 }}>
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
@@ -567,19 +549,20 @@ export default function HomeScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
         >
-          <View
-            style={{
-              flexDirection: "row",
-              gap: 8,
-              marginTop: 12,
-            }}
-          >
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
             <QuickAction
               icon={isOnline ? Wifi : WifiOff}
-              label={isOnline ? "Go Online" : "Go Offline"}
+              label={status}
               sub={isOnline ? "Start getting jobs" : "Stop getting jobs"}
               onPress={handleToggleOnline}
-              color={isOnline ? C.success : C.text2}
+              bgColor={
+                status === 'working'
+                  ? C.success
+                  : status === 'active'
+                    ? C.orange
+                    : C.white
+              }
+              color={isOnline ?C.white :C.text2}
               primary={isOnline}
             />
             <QuickAction
@@ -587,20 +570,22 @@ export default function HomeScreen() {
               label="Withdraw"
               sub="Transfer earnings"
               onPress={() => router.push("/(tabs)/earnings")}
+              bgColor={C.white}
               color={C.success}
             />
-            <QuickAction
+            {/* <QuickAction
               icon={GraduationCap}
               label="Training"
               sub="Learn & grow"
               onPress={() => router.push("/training")}
               color={C.orange}
-            />
+            /> */}
             <QuickAction
               icon={Headphones}
               label="Support"
               sub="Help & support"
               onPress={() => router.push("/support")}
+              bgColor={C.white}
               color="#3B82F6"
             />
           </View>
@@ -623,17 +608,13 @@ export default function HomeScreen() {
                   COMPLETE YOUR PROFILE
                 </Text>
               </View>
-              <Text style={{ color: C.white, fontSize: 14, fontWeight: "700", marginTop: 2 }}>
+              <Text
+                style={{ color: C.white, fontSize: 14, fontWeight: "700", marginTop: 2 }}
+              >
                 Get more jobs & earn more!
               </Text>
             </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <View
                 style={{
                   width: 44,
@@ -653,6 +634,7 @@ export default function HomeScreen() {
             </View>
           </TouchableOpacity>
 
+          {/* ✅ Stat cards now driven by real API fields */}
           <View
             style={{
               flexDirection: "row",
@@ -663,30 +645,32 @@ export default function HomeScreen() {
           >
             <StatCard
               icon={Briefcase}
-              label="Today's Jobs"
-              value={stats.todayJobs?.toString() || "0"}
-              sub="Accepted today"
+              label="Total Jobs"
+              value={stats.totalJobs.toString()}
+              sub="All-time completed"
               color={C.dark}
             />
             <StatCard
-              icon={Calendar}
-              label="Upcoming"
-              value="3"
-              sub="Next 7 days"
-              color="#3B82F6"
+              icon={Star}
+              label="Rating"
+              value={
+                stats.rating > 0 ? stats.rating.toFixed(1) : "—"
+              }
+              sub={`${stats.reviewsCount} review${stats.reviewsCount === 1 ? "" : "s"}`}
+              color="#F59E0B"
             />
             <StatCard
               icon={Clock}
-              label="Active Now"
-              value={pendingJobs.filter(j => j.status === 'in-progress').length.toString()}
-              sub="In progress"
+              label="Pending Pay"
+              value={formatCurrency(stats.pendingPayment)}
+              sub="Awaiting settlement"
               color={C.orange}
             />
             <StatCard
               icon={TrendingUp}
-              label="Today's Earn"
-              value={formatCurrency(stats.todayEarnings || 0)}
-              sub={`+${formatCurrency(stats.totalEarned || 0)} total`}
+              label="Total Earned"
+              value={formatCurrency(stats.totalEarned)}
+              sub="Lifetime earnings"
               color={C.success}
             />
           </View>
@@ -741,9 +725,7 @@ export default function HomeScreen() {
                 <Users size={22} color="#3B82F6" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text
-                  style={{ color: "#1E40AF", fontSize: 14, fontWeight: "800" }}
-                >
+                <Text style={{ color: "#1E40AF", fontSize: 14, fontWeight: "800" }}>
                   Manage My Team
                 </Text>
                 <Text style={{ color: "#3B82F6", fontSize: 12, marginTop: 2 }}>
@@ -769,9 +751,7 @@ export default function HomeScreen() {
               onPress={() => router.push("/(tabs)/jobs")}
               style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
             >
-              <Text
-                style={{ color: C.orange, fontSize: 12, fontWeight: "700" }}
-              >
+              <Text style={{ color: C.orange, fontSize: 12, fontWeight: "700" }}>
                 View All
               </Text>
               <ChevronRight size={14} color={C.orange} />
@@ -806,13 +786,7 @@ export default function HomeScreen() {
                     }}
                   >
                     <View style={{ flex: 1 }}>
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          gap: 4,
-                          marginBottom: 6,
-                        }}
-                      >
+                      <View style={{ flexDirection: "row", gap: 4, marginBottom: 6 }}>
                         <View
                           style={{
                             backgroundColor: "#DBEAFE",
@@ -850,13 +824,7 @@ export default function HomeScreen() {
                           </Text>
                         </View>
                       </View>
-                      <Text
-                        style={{
-                          color: C.dark,
-                          fontSize: 17,
-                          fontWeight: "900",
-                        }}
-                      >
+                      <Text style={{ color: C.dark, fontSize: 17, fontWeight: "900" }}>
                         {job.customer.name}
                       </Text>
                       <View
@@ -880,21 +848,13 @@ export default function HomeScreen() {
                       </View>
                     </View>
                     <View style={{ alignItems: "flex-end" }}>
-                      <Text
-                        style={{
-                          color: C.success,
-                          fontSize: 20,
-                          fontWeight: "900",
-                        }}
-                      >
+                      <Text style={{ color: C.success, fontSize: 20, fontWeight: "900" }}>
                         ₹{job.price}
                       </Text>
                       <Text style={{ color: C.text2, fontSize: 11 }}>
                         {job.duration}
                       </Text>
-                      <Text
-                        style={{ color: "#9CA3AF", fontSize: 10, marginTop: 1 }}
-                      >
+                      <Text style={{ color: "#9CA3AF", fontSize: 10, marginTop: 1 }}>
                         {job.postedAt}
                       </Text>
                     </View>
@@ -932,13 +892,7 @@ export default function HomeScreen() {
                         borderColor: C.border,
                       }}
                     >
-                      <Text
-                        style={{
-                          color: C.dark,
-                          fontSize: 11,
-                          fontWeight: "700",
-                        }}
-                      >
+                      <Text style={{ color: C.dark, fontSize: 11, fontWeight: "700" }}>
                         📍 {job.distance}
                       </Text>
                     </View>
@@ -961,11 +915,7 @@ export default function HomeScreen() {
                     >
                       <X size={16} color={C.text2} />
                       <Text
-                        style={{
-                          color: C.text2,
-                          fontSize: 13,
-                          fontWeight: "700",
-                        }}
+                        style={{ color: C.text2, fontSize: 13, fontWeight: "700" }}
                       >
                         Decline
                       </Text>
@@ -989,13 +939,7 @@ export default function HomeScreen() {
                       }}
                     >
                       <Zap size={16} color={C.white} />
-                      <Text
-                        style={{
-                          color: C.white,
-                          fontSize: 14,
-                          fontWeight: "800",
-                        }}
-                      >
+                      <Text style={{ color: C.white, fontSize: 14, fontWeight: "800" }}>
                         Accept Job
                       </Text>
                     </TouchableOpacity>
@@ -1097,9 +1041,7 @@ export default function HomeScreen() {
                 }}
               >
                 <Zap size={16} color={C.white} />
-                <Text
-                  style={{ color: C.white, fontSize: 14, fontWeight: "800" }}
-                >
+                <Text style={{ color: C.white, fontSize: 14, fontWeight: "800" }}>
                   Go Online Now
                 </Text>
               </TouchableOpacity>
@@ -1118,13 +1060,7 @@ export default function HomeScreen() {
             }}
           >
             <View style={{ flex: 1 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <Award size={14} color={C.orange} />
                 <Text
                   style={{
@@ -1145,21 +1081,18 @@ export default function HomeScreen() {
                   marginTop: 4,
                 }}
               >
-                {worker?.isVerified ? "Profile Verified!" : "Verification Pending"}
+                {isVerified ? "Profile Verified!" : "Verification Pending"}
               </Text>
               <Text style={{ color: "#9CA3AF", fontSize: 11, marginTop: 2 }}>
-                {worker?.isVerified 
-                  ? `Complete ${Math.max(0, 5 - (worker.totalJobs || 0))} more jobs for Gold status → higher pay!`
+                {isVerified
+                  ? `Complete ${Math.max(0, 5 - stats.totalJobs)} more jobs for Gold status → higher pay!`
                   : "Complete verification to start earning"}
               </Text>
             </View>
-            
+
             <Image
               source={require("../../../assets/images/coolieverified.png")}
-              style={{
-                width: 100,
-                height: 100,
-              }}
+              style={{ width: 100, height: 100 }}
               resizeMode="contain"
             />
           </View>

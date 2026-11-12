@@ -1,157 +1,156 @@
 // src/hooks/useSocket.js
-import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import io from 'socket.io-client';
+import 'react-native-url-polyfill/auto';
 import useAppStore from '../store/useAppStore';
 
-// Import socket.io-client with proper handling
-import io from 'socket.io-client';
-
-// Polyfill for URL in React Native
-import 'react-native-url-polyfill/auto';
-
-const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || 'http://192.168.0.126:3000';
+// const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || 'ws://192.168.0.9:3000';
+const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || 'ws://api.coolieglobal.com';
 
 export const useSocket = () => {
   const socketRef = useRef(null);
   const [isConnected, setIsConnected] = useState(false);
-  const { user, setActiveJob, fetchUnreadCount } = useAppStore();
+
+  const userId          = useAppStore((s) => s.user?.id);
+  const setActiveJob    = useAppStore((s) => s.setActiveJob);
+  const fetchUnreadCount = useAppStore((s) => s.fetchUnreadCount);
 
   useEffect(() => {
-    const initSocket = async () => {
-      try {
-        const token = await AsyncStorage.getItem('authToken');
-        if (!token || !user) {
-          console.log('No token or user, skipping socket connection');
-          return;
+    if (!userId) return;
+    let cancelled = false;
+
+    const connect = async () => {
+      const token = await AsyncStorage.getItem('authToken');
+      if (!token || cancelled) return;
+
+      const socket = io(SOCKET_URL, {
+        auth: { token },
+        transports: ['websocket'],
+        reconnection: true,
+        reconnectionAttempts: 10,
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 8000,
+        timeout: 20000,
+      });
+
+      socketRef.current = socket;
+
+      // ── Connection lifecycle ───────────────────────────────
+      socket.on('connect', () => {
+        console.log('🔌 socket connected', socket.id);
+        setIsConnected(true);
+        // Backend already auto-joins user-<id>; no need to emit join-user.
+      });
+
+      socket.on('disconnect', (reason) => {
+        console.log('🔌 socket disconnected:', reason);
+        setIsConnected(false);
+      });
+
+      socket.on('connect_error', async (err) => {
+        console.warn('Socket connect_error:', err.message);
+        setIsConnected(false);
+        if (err.message === 'Invalid token' || err.message === 'User not found') {
+          // Refresh token, or force logout
+          await AsyncStorage.removeItem('authToken');
         }
+      });
 
-        // Connection options
-        const options = {
-          auth: { token },
-          transports: ['websocket', 'polling'],
-          reconnection: true,
-          reconnectionAttempts: 5,
-          reconnectionDelay: 1000,
-          timeout: 20000,
-          forceNew: true,
-        };
+      // ── Worker: new job assigned ───────────────────────────
+      socket.on('new-job-assigned', ({ bookingId, jobData, message }) => {
+        console.log('📢 new-job-assigned', bookingId);
+        setActiveJob?.({ bookingId, ...jobData });
+        // TODO: navigate to job detail / show push banner
+      });
 
-        // For React Native, we need to handle the URL properly
-        const socketUrl = SOCKET_URL;
+      // ── Job status changes ─────────────────────────────────
+      socket.on('job-status-update', ({ bookingId, status, message }) => {
+        console.log('📢 job-status-update', bookingId, status);
+        // TODO: update local job cache; if terminal status, clear active job
+      });
 
-        socketRef.current = io(socketUrl, options);
+      // ── Room join feedback ─────────────────────────────────
+      socket.on('joined-booking', ({ bookingId }) => {
+        console.log('✅ joined booking room', bookingId);
+      });
+      socket.on('join-error', ({ bookingId, error }) => {
+        console.warn('❌ join-booking failed', bookingId, error);
+      });
 
-        socketRef.current.on('connect', () => {
-          console.log('🔌 Socket connected');
-          setIsConnected(true);
-          // Join user's room
-          if (user?.id) {
-            socketRef.current.emit('join-user', { userId: user.id });
-          }
-        });
+      // ── Train tracking (worker + customer share this room) ─
+      socket.on('train-update', (payload) => {
+        console.log('🚆 train-update', payload);
+      });
 
-        socketRef.current.on('disconnect', () => {
-          console.log('🔌 Socket disconnected');
-          setIsConnected(false);
-        });
+      // ── Chat ───────────────────────────────────────────────
+      socket.on('chat-message', (msg) => {
+        console.log('💬 chat-message', msg);
+        // TODO: append to message store keyed by bookingId
+      });
 
-        socketRef.current.on('connect_error', (error) => {
-          console.error('Socket connection error:', error);
-          setIsConnected(false);
-        });
+      // ── Customer location (worker navigating to pickup) ────
+      socket.on('user-location', ({ bookingId, latitude, longitude }) => {
+        // TODO: feed to map
+      });
 
-        // ─── Socket Events ─────────────────────────────────────────────
-
-        // New job available
-        socketRef.current.on('new-job', (data) => {
-          console.log('📢 New job available:', data);
-          // This will be handled by the jobs screen
-        });
-
-        // Job assigned to worker
-        socketRef.current.on('job-assigned', (data) => {
-          console.log('📢 Job assigned:', data);
-          // Navigate to job details or show notification
-        });
-
-        // Job status update
-        socketRef.current.on('job-status-update', (data) => {
-          console.log('📢 Job status update:', data);
-          // Refresh job list
-        });
-
-        // Booking update
-        socketRef.current.on('booking-update', (data) => {
-          console.log('📢 Booking update:', data);
-        });
-
-        // New notification
-        socketRef.current.on('new-notification', () => {
-          fetchUnreadCount();
-        });
-
-        // Location tracking
-        socketRef.current.on('location-update', (data) => {
-          console.log('📍 Location update:', data);
-        });
-
-        // Payment confirmation
-        socketRef.current.on('payment-confirmed', (data) => {
-          console.log('💰 Payment confirmed:', data);
-        });
-
-        // Training update
-        socketRef.current.on('training-update', (data) => {
-          console.log('📚 Training update:', data);
-        });
-
-      } catch (error) {
-        console.error('Socket initialization error:', error);
-      }
+      // ── Server errors ──────────────────────────────────────
+      socket.on('error', ({ message }) => console.warn('Server error:', message));
     };
 
-    if (user?.id) {
-      initSocket();
-    }
+    connect();
 
     return () => {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
-        socketRef.current = null;
-      }
+      cancelled = true;
+      socketRef.current?.removeAllListeners();
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+      setIsConnected(false);
     };
-  }, [user?.id]);
+  }, [userId, setActiveJob, fetchUnreadCount]);
 
-  // ─── Socket Actions ──────────────────────────────────────────────────
-
-  const emit = (event, data) => {
-    if (socketRef.current && isConnected) {
-      socketRef.current.emit(event, data);
-    } else {
-      console.warn('Socket not connected, cannot emit:', event);
+  // ── Emit helpers (read live connection state) ────────────
+  const emit = useCallback((event, data) => {
+    const s = socketRef.current;
+    if (s?.connected) {
+      s.emit(event, data);
+      return true;
     }
-  };
+    console.warn('Socket not connected, dropped event:', event);
+    return false;
+  }, []);
 
-  const joinBookingRoom = (bookingId) => {
-    emit('join-booking', { bookingId });
-  };
+  const joinBookingRoom  = useCallback((bookingId) => emit('join-booking', { bookingId }), [emit]);
+  const leaveBookingRoom = useCallback((bookingId) => emit('leave-booking', { bookingId }), [emit]);
 
-  const leaveBookingRoom = (bookingId) => {
-    emit('leave-booking', { bookingId });
-  };
+  /** Worker location — matches backend `update-worker-location`. */
+  const updateWorkerLocation = useCallback(
+    (bookingId, latitude, longitude, { speed, heading } = {}) =>
+      emit('update-worker-location', { bookingId, latitude, longitude, speed, heading }),
+    [emit],
+  );
 
-  const updateLocation = (bookingId, latitude, longitude) => {
-    emit('update-location', { bookingId, latitude, longitude });
-  };
+  /** Customer-side location (rarely used by worker app, kept for parity). */
+  const updateUserLocation = useCallback(
+    (bookingId, latitude, longitude) => emit('update-user-location', { bookingId, latitude, longitude }),
+    [emit],
+  );
 
-  const updateTrainStatus = (bookingId, data) => {
-    emit('update-train', { bookingId, ...data });
-  };
+  const updateTrainStatus = useCallback(
+    (bookingId, data) => emit('update-train', { bookingId, ...data }),
+    [emit],
+  );
 
-  const updateJobStatus = (bookingId, status) => {
-    emit('job-status-change', { bookingId, status });
-  };
+  /** OTP is required by backend for `started` and `completed`. */
+  const updateJobStatus = useCallback(
+    (bookingId, status, otp) => emit('job-status-change', { bookingId, status, otp }),
+    [emit],
+  );
+
+  const sendChatMessage = useCallback(
+    (bookingId, message) => emit('chat-message', { bookingId, message }),
+    [emit],
+  );
 
   return {
     socket: socketRef.current,
@@ -159,9 +158,11 @@ export const useSocket = () => {
     emit,
     joinBookingRoom,
     leaveBookingRoom,
-    updateLocation,
+    updateWorkerLocation,
+    updateUserLocation,
     updateTrainStatus,
     updateJobStatus,
+    sendChatMessage,
   };
 };
 

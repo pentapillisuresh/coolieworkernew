@@ -1,16 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Dimensions, StatusBar, RefreshControl, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Bell,
-  Zap,
-  IndianRupee,
-  Calendar,
-  GraduationCap,
-  CheckCircle,
-  Star,
-  X,
-} from "lucide-react-native";
+import {Bell,Zap,IndianRupee,Calendar,GraduationCap,CheckCircle,Star,X} from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import notificationService from "@/services/notificationService";
 
@@ -173,6 +164,7 @@ export default function NotificationsScreen() {
 
   const handleNotificationPress = async (notif) => {
     // Mark as read if not already
+    console.log("notify::",notif);
     if (!notif.isRead) {
       try {
         await notificationService.markAsRead(notif.id);
@@ -321,7 +313,6 @@ export default function NotificationsScreen() {
       >
         <View
           style={{
-            flex: 1,
             backgroundColor: C.white,
             borderRadius: 20,
             shadowColor: "#000",
@@ -347,7 +338,7 @@ export default function NotificationsScreen() {
                 onPress={() => setFilter(f.id)}
                 style={{
                   paddingHorizontal: 12,
-                  paddingVertical: 4,
+                  paddingVertical: 4,height:32,
                   borderRadius: 14,
                   backgroundColor: filter === f.id ? C.orange : C.bg,
                   borderWidth: 1,

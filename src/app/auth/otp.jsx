@@ -10,7 +10,7 @@ import {
   StatusBar,
   Alert,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter,useLocalSearchParams } from "expo-router";
 import { ArrowLeft, RefreshCw } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useAppStore from "@/store/useAppStore";
@@ -33,6 +33,7 @@ const OTP_LEN = 6;
 export default function OTPScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { phone,OTP } = useLocalSearchParams();
   const { phoneNumber, setAuth, setLoading, setError } = useAppStore();
   const [otp, setOtp] = useState(Array(OTP_LEN).fill(""));
   const [timer, setTimer] = useState(30);
@@ -40,6 +41,7 @@ export default function OTPScreen() {
   const [verified, setVerified] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [autoFilling, setAutoFilling] = useState(false);
   const refs = useRef([]);
   const checkAnim = useRef(new Animated.Value(0)).current;
   const pressAnim = useRef(new Animated.Value(1)).current;
@@ -49,6 +51,33 @@ export default function OTPScreen() {
     const id = setInterval(() => setTimer((p) => Math.max(0, p - 1)), 1000);
     return () => clearInterval(id);
   }, [timer, resendCount]);
+
+  useEffect(() => {
+    if (!OTP) return;
+  
+    const otpString = String(OTP).trim();
+  
+    setAutoFilling(true);
+  
+    const timers = otpString.split("").map((digit, index) => {
+      return setTimeout(() => {
+        setOtp((prev) => {
+          const next = [...prev];
+          next[index] = digit;
+          return next;
+        });
+      }, index * 120);
+    });
+  
+    const doneTimer = setTimeout(() => {
+      setAutoFilling(false);
+    }, otpString.length * 120 + 200);
+  
+    return () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(doneTimer);
+    };
+  }, [OTP]);
 
   const handleChange = (val, i) => {
     if (!/^[0-9]?$/.test(val)) return;
@@ -87,10 +116,6 @@ export default function OTPScreen() {
           const response = await authService.verifyOTP({
             mobile: phoneNumber,
             otp: entered,
-            name: "Worker",
-            password: "temp123",
-            role: "worker",
-            profession: "General",
           });
 
           if (response.success && response.token) {
@@ -109,10 +134,6 @@ export default function OTPScreen() {
       const response = await authService.verifyOTP({
         mobile: phoneNumber,
         otp: entered,
-        name: "Worker",
-        password: "temp123",
-        role: "worker",
-        profession: "General",
       });
 
       if (response.success && response.token) {

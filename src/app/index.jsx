@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { 
-  View, 
-  Text, 
-  Animated, 
-  Dimensions, 
-  Image, 
-  StatusBar,
-  ImageBackground,
-  TouchableOpacity
-} from "react-native";
+import { View, Text, Animated, Dimensions, Image, StatusBar,ImageBackground,TouchableOpacity} from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from 'expo-linear-gradient';
 import useAppStore from "@/store/useAppStore";

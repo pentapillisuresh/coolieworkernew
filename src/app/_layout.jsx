@@ -1,6 +1,5 @@
 import { useAuth } from "@/utils/auth/useAuth";
 import { useSocket } from "@/hooks/useSocket";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -25,7 +24,6 @@ export default function RootLayout() {
   
   // Initialize socket and push notifications when auth is ready
   const { isConnected } = useSocket();
-  const { registerForPushNotifications } = usePushNotifications();
 
   useEffect(() => {
     initiate();

@@ -1,0 +1,141 @@
+{
+    "bank": {},
+    "category": {
+        "description": "Electrician, plumber, carpenter",
+        "documents": [
+            [Object
+            ],
+            [Object
+            ]
+        ],
+        "emoji": "Hammer",
+        "icon": "Hammer",
+        "id": 5,
+        "image": "https://picsum.photos/seed/handyman/400/300",
+        "name": "Home Repairs & Handyman",
+        "slug": "home-repairs-handyman",
+        "subcategories": [
+            [Object
+            ],
+            [Object
+            ],
+            [Object
+            ]
+        ]
+    },
+    "details": {},
+    "documents": {},
+    "experience": null,
+    "isSupervisor": false,
+    "selectedSkills": [],
+    "subcategory": [
+        {
+            "basePrice": "349.00",
+            "description": "Switchboard, socket, fan",
+            "duration": 60,
+            "id": 21,
+            "image": "https://picsum.photos/seed/electrician/200/150",
+            "metadata": [Object
+            ],
+            "name": "Electrician",
+            "slug": "electrician"
+        }
+    ],
+    "teamMembers": []
+}
+//worker register payload
+{
+    "bank": {},
+    "category": {
+        "description": "Electrician, plumber, carpenter",
+        "documents": [
+            [Object
+            ],
+            [Object
+            ]
+        ],
+        "emoji": "Hammer",
+        "icon": "Hammer",
+        "id": 5,
+        "image": "https://picsum.photos/seed/handyman/400/300",
+        "name": "Home Repairs & Handyman",
+        "slug": "home-repairs-handyman",
+        "subcategories": [
+            [Object
+            ],
+            [Object
+            ],
+            [Object
+            ]
+        ]
+    },
+    "details": {},
+    "documents": {},
+    "experience": null,
+    "isSupervisor": false,
+    "selectedSkills": [],
+    "subcategory": [
+        {
+            "basePrice": "349.00",
+            "description": "Switchboard, socket, fan",
+            "duration": 60,
+            "id": 21,
+            "image": "https://picsum.photos/seed/electrician/200/150",
+            "metadata": [Object
+            ],
+            "name": "Electrician",
+            "slug": "electrician"
+        },
+        {
+            "basePrice": "399.00",
+            "description": "Furniture repair and assembly",
+            "duration": 60,
+            "id": 23,
+            "image": "https://picsum.photos/seed/carpenter/200/150",
+            "metadata": [Object
+            ],
+            "name": "Carpenter",
+            "slug": "carpenter"
+        }
+    ],
+    "teamMembers": []
+}
+//profile
+
+profile: : {
+    "data": {
+        "user": {
+            "createdAt": "2026-09-16T20:35:52.000Z",
+            "deviceType": null,
+            "email": "jyothi@gmail.com",
+            "fcmToken": null,
+            "id": 9,
+            "isVerified": true,
+            "mobile": "6305198698",
+            "name": "jyothi",
+            "profileImage": "images/1c0bbab7-972c-40a7-b8f7-a82aee379dfd-1789590824314.webp",
+            "role": "worker",
+            "updatedAt": "2026-10-08T10:19:37.000Z"
+        },
+        "worker": {
+            "BankDetail": [Object
+            ],
+            "createdAt": "2026-09-16T20:35:52.000Z",
+            "description": "rrr",
+            "experience": 4,
+            "id": 8,
+            "isVerified": true,
+            "latitude": null,
+            "longitude": null,
+            "profession": "Full Home Deep Cleaning, Bathroom Deep Cleaning, Sofa & Carpet Cleaning",
+            "rating": 0,
+            "schedule": [Array
+            ],
+            "status": "working",
+            "totalJobs": 1,
+            "updatedAt": "2026-10-06T19:41:16.000Z",
+            "userId": 9
+        }
+    },
+    "success": true
+}

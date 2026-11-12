@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "427889941638",
+    "project_id": "coolie-d9d71",
+    "storage_bucket": "coolie-d9d71.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:427889941638:android:d7eb4fe055885d8c4e8507",
+        "android_client_info": {
+          "package_name": "com.esoteric.coolieworker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXxzdJqGFOahT5RkKxs0sSfPBQZmiluhk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:427889941638:android:5f4c9948b5eb2efa4e8507",
+        "android_client_info": {
+          "package_name": "com.esotericproject.cooliuser"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXxzdJqGFOahT5RkKxs0sSfPBQZmiluhk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

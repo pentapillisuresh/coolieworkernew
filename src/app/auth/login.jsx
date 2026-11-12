@@ -1,15 +1,5 @@
-import { useState, useRef } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Animated,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  Alert,
-} from "react-native";
+import { useState, useRef,useEffect } from "react";
+import {View,Text,TextInput,TouchableOpacity,Animated,Dimensions,ImageBackground,StatusBar,Alert} from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +21,7 @@ const C = {
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { setPhone, setLoading, setError, clearError } = useAppStore();
+  const { setPhone, setLoading, setError, clearError,logout } = useAppStore();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [focused, setFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,6 +42,7 @@ export default function LoginScreen() {
       if (response.success) {
         // Store phone number in store
         setPhone(phoneNumber);
+        const OTP=response.otp;
         
         // Animate button press
         Animated.sequence([
@@ -67,9 +58,10 @@ export default function LoginScreen() {
           }),
         ]).start(() => {
           // Navigate to OTP screen
-          router.push("/auth/otp");
+          router.push({ pathname: "/auth/otp", params: { phone: phoneNumber,OTP } });
         });
       } else {
+        console.log("response::",response)
         Alert.alert("Error", response.message || "Failed to send OTP");
       }
     } catch (error) {
@@ -325,6 +317,7 @@ export default function LoginScreen() {
 
             {/* Single Social Login Button */}
             <TouchableOpacity
+            onPress={()=>{router.push("/register/category")}}
               style={{
                 height: 50,
                 borderRadius: 12,
@@ -348,7 +341,7 @@ export default function LoginScreen() {
                 fontSize: 14, 
                 fontWeight: "600" 
               }}>
-                Continue with Phone
+                Continue with registration
               </Text>
             </TouchableOpacity>
 
