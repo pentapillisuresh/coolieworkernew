@@ -114,25 +114,31 @@ export const jobService = {
   /**
    * Upload job photos
    */
-  async uploadJobPhotos(id, photos, type = 'before') {
+  async uploadJobPhotos(jobId, photos, type = 'before') {
     try {
       const formData = new FormData();
-      photos.forEach((photo) => {
+
+      photos.forEach((photo, i) => {
         formData.append('photos', {
           uri: photo.uri,
           type: photo.type || 'image/jpeg',
-          name: photo.name || `photo_${Date.now()}.jpg`,
+          name: photo.name || `photo_${type}_${Date.now()}_${i}.jpg`,
         });
       });
 
-      const response = await api.post(`/jobs/${id}/photos?type=${type}`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const response = await api.post(
+        `/jobs/${jobId}/photos?type=${type}`,
+        formData,
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: 60000, // 60s for slow connections
+        }
+      );
+
+      // Backend returns { success, data: { photos: string[], type } }
       return response.data.data;
     } catch (error) {
-      console.error('Upload photos error:', error);
+      console.error('Upload photos error:', error?.response?.data || error);
       throw error.response?.data || { error: 'Failed to upload photos' };
     }
   },

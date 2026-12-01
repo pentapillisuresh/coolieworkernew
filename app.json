@@ -44,11 +44,11 @@
         "android.permission.VIBRATE",
         "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
-      "config": {
-        "googleMaps": {
-          "apiKey": "process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY"
-        }
-      },
+      // "config": {
+      //   "googleMaps": {
+      //     "apiKey": "process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY"
+      //   }
+      // },
       "package": "com.esoteric.coolieworker",
       "googleServicesFile": "./google-services.json"
     },
@@ -116,7 +116,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Kooli needs your location to find jobs near you and track your progress."
+          "locationAlwaysAndWhenInUsePermission": "coolie needs your location to find jobs near you and track your progress.",
+          "locationWhenInUsePermission": "Allow Coolie to access your location while working."
         }
       ],
       [

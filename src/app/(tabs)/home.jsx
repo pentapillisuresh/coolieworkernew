@@ -199,8 +199,8 @@ export default function HomeScreen() {
 
   const loadData = async () => {
     const token = await AsyncStorage.getItem("authToken");
-    console.log("rrr::", token);
 
+  
     setIsLoading(true);
     try {
       await Promise.all([loadPendingJobs(), loadStats()]);
@@ -283,7 +283,7 @@ export default function HomeScreen() {
         joinBookingRoom(job.bookingId);
       }
 
-      router.push("/job/waiting");
+      router.push("/jobs");
     } catch (error) {
       console.error("Accept job error:", error);
       Alert.alert("Error", "Failed to accept job. Please try again.");

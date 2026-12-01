@@ -139,3 +139,131 @@ profile: : {
     },
     "success": true
 }
+//andriod/gradel.property
+
+MYAPP_UPLOAD_STORE_FILE=coolieworker.keystore
+MYAPP_UPLOAD_KEY_ALIAS=coolieworker
+MYAPP_UPLOAD_STORE_PASSWORD=Coolie@123
+MYAPP_UPLOAD_KEY_PASSWORD=Coolie@123
+
+
+//andriod/app/build.gradel
+release {
+    storeFile file(MYAPP_UPLOAD_STORE_FILE)
+    storePassword MYAPP_UPLOAD_STORE_PASSWORD
+    keyAlias MYAPP_UPLOAD_KEY_ALIAS
+    keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+}
+//jod details 
+{
+    "Booking": {
+        "GST": "4.04",
+        "Service": {
+            "Category": [Object
+            ],
+            "basePrice": "45.00",
+            "categoryId": 14,
+            "createdAt": "2026-11-25T10:01:40.000Z",
+            "deletedAt": null,
+            "description": "",
+            "duration": 0,
+            "id": 48,
+            "image": null,
+            "isActive": true,
+            "metadata": [Object
+            ],
+            "name": "Function Voluntarys",
+            "position": 0,
+            "pricingUnit": null,
+            "slug": "Function Voluntary",
+            "updatedAt": "2026-11-25T18:52:15.000Z"
+        },
+        "User": {
+            "id": 3,
+            "mobile": "9494130830",
+            "name": "A Ravi Kumar"
+        },
+        "address": "29-44-8, Prakasaraopeta, Nehru Nagar, Ram Nagar, Visakhapatanam, Visakhapatnam, Andhra Pradesh 530020, India",
+        "addressId": 1,
+        "cancellationReason": null,
+        "cancelledAt": null,
+        "cartId": 2,
+        "convenianceCharges": "0.67",
+        "createdAt": "2026-11-28T12:17:54.000Z",
+        "deletedAt": null,
+        "details": {
+            "Description": "decoration",
+            "address": "29-44-8, Prakasaraopeta, Nehru Nagar, Ram Nagar, Visakhapatanam, Visakhapatnam, Andhra Pradesh 530020, India",
+            "area": "",
+            "billingBasis": "Daily",
+            "bookingType": "now",
+            "categoryName": "voluntary",
+            "latitude": 17.7156,
+            "longitude": 83.3031,
+            "serviceName": "Function Voluntarys",
+            "workerDays": "3",
+            "workerGender": "Male",
+            "workerHours": ""
+        },
+        "discountAmount": "22.56",
+        "estimatedArrival": null,
+        "estimatedDurationMinutes": null,
+        "groupId": null,
+        "id": 11,
+        "latitude": 17.7156,
+        "longitude": 83.3031,
+        "paymentStatus": "paid",
+        "scheduledDate": "2026-11-25",
+        "scheduledTime": "16:00:00",
+        "serviceId": 48,
+        "servicePrice": "45.00",
+        "specialInstructions": "",
+        "status": "on-the-way",
+        "totalAmount": "27.15",
+        "updatedAt": "2026-11-29T17:29:21.000Z",
+        "userId": 3
+    },
+    "Worker": {
+        "User": {
+            "id": 52,
+            "mobile": "9494130830",
+            "name": "Ravi Kumar"
+        },
+        "createdAt": "2026-11-27T12:28:28.000Z",
+        "description": "rrr",
+        "experience": 5,
+        "id": 7,
+        "isVerified": true,
+        "latitude": null,
+        "longitude": null,
+        "profession": "AC Repair",
+        "rating": 0,
+        "schedule": [],
+        "status": "active",
+        "totalJobs": 1,
+        "updatedAt": "2026-11-29T17:28:49.000Z",
+        "userId": 52
+    },
+    "afterPhotos": null,
+    "assignedAt": "2026-11-28T19:12:06.000Z",
+    "beforePhotos": null,
+    "bookingId": 11,
+    "completedAt": null,
+    "completionOtp": null,
+    "confirmationOtp": "786607",
+    "createdAt": "2026-11-28T19:12:06.000Z",
+    "deletedAt": null,
+    "feedback": null,
+    "id": 4,
+    "notes": null,
+    "otpExpiry": "2026-11-30T17:29:21.000Z",
+    "rating": null,
+    "startedAt": "2026-11-29T17:29:21.000Z",
+    "status": "on-the-way",
+    "updatedAt": "2026-11-29T17:54:27.000Z",
+    "userLatitude": 17.9749733,
+    "userLongitude": 83.5054267,
+    "workerId": 7,
+    "workerLatitude": null,
+    "workerLongitude": null
+}

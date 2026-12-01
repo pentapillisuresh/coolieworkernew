@@ -13,18 +13,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Clock,
-  Camera,
-  FileText,
-  ChevronRight,
-  Phone,
-  CheckCircle,
-  User,
-  Briefcase,
-  DollarSign,
-  Image,
-} from "lucide-react-native";
+import {Clock,Camera,FileText,ChevronRight,Phone,CheckCircle,User,Briefcase,DollarSign,Image} from "lucide-react-native";
 import * as ImagePicker from 'expo-image-picker';
 import useAppStore from "@/store/useAppStore";
 import jobService from "@/services/jobService";
@@ -32,8 +21,7 @@ import uploadService from "@/services/uploadService";
 import { useSocket } from "@/hooks/useSocket";
 
 const { width, height } = Dimensions.get("window");
-const C = {
-  orange: "#FF6B35",
+const C = {orange: "#FF6B35",
   white: "#FFFFFF",
   bg: "#F4F6FA",
   text2: "#6B7280",

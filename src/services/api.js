@@ -31,6 +31,15 @@ api.interceptors.request.use(
       } else {
         config.headers['Content-Type'] = 'application/json';
       }
+// REQUEST LOGS
+console.log('\n========== API REQUEST ==========');
+console.log('URL:', `${config.baseURL}${config.url}`);
+console.log('Method:', config.method?.toUpperCase());
+console.log('Headers:', config.headers);
+console.log('Request Params:', config.params);
+console.log('Request Body:', config.data);
+console.log('=================================\n');
+
 
       return config;
     } catch (error) {
