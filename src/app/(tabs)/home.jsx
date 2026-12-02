@@ -420,7 +420,7 @@ export default function HomeScreen() {
                 }}
                 numberOfLines={1}
               >
-                {user?.fullName || user?.name || "Kooli Worker"}
+                {user?.fullName || user?.name || "Coolie Worker"}
               </Text>
               <View
                 style={{

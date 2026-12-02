@@ -5,6 +5,8 @@ export const documentService = {
    * Upload a document
    */
   async uploadDocument(documentType, file) {
+    console.log("file::",file)
+
     try {
       const formData = new FormData();
       formData.append('documentType', documentType);
@@ -28,6 +30,7 @@ export const documentService = {
 
   async updateDocument(documentType, file) {
     try {
+      console.log("file::",file)
       const formData = new FormData();
       formData.append('documentType', documentType);
       formData.append('file', {

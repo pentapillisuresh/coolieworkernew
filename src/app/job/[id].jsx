@@ -116,7 +116,7 @@ export default function JobDetailsScreen() {
     jobStatus || job?.status || "pending"
   );
 
-  // ─── Location hook — starts when on_the_way, stops otherwise ───
+  // ─── Location hook — starts when on-the-way, stops otherwise ───
   useWorkerLocation(bookingId, currentStatus);
 
   // Sync socket status into local `job` object (for UI that reads job.status)
@@ -169,9 +169,9 @@ export default function JobDetailsScreen() {
     if (isProcessing || !bookingId) return;
     setIsProcessing(true);
     try {
-      const ok = await updateJobStatus("on_the_way");
+      const ok = await updateJobStatus("on-the-way");
       if (!ok) throw new Error("Unable to start journey.");
-      // useWorkerLocation will auto-start when status becomes on_the_way
+      // useWorkerLocation will auto-start when status becomes on-the-way
     } catch (e) {
       Alert.alert("Error", e?.message || "Failed to start journey.");
     } finally {

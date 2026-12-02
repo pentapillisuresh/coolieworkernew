@@ -224,7 +224,7 @@ export default function ArrivedScreen() {
             </Text>
             {[
               "Ring the doorbell / knock",
-              "Introduce yourself as Kooli worker",
+              "Introduce yourself as Coolie worker",
               "Ask the customer for their 4-digit OTP",
               "Enter OTP in the app to start the job timer",
             ].map((step, i) => (

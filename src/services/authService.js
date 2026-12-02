@@ -59,7 +59,7 @@ export const authService = {
    */
   async sendOTP(mobile, role = 'worker') {
     try {
-      console.log('📤 Sending OTP to:', mobile);
+
       const response = await api.post('/auth/send-worker-otp', { mobile, role });
       console.log('📥 Send OTP response:', response.data);
       return response.data;

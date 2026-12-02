@@ -322,7 +322,7 @@ export default function PendingVerificationScreen() {
                 >
                   <Phone size={16} color="#3B82F6" />
                   <Text style={{ color: "#3B82F6", fontSize: 13, fontWeight: "700" }}>
-                    1800-KOOLI-24 (Toll Free)
+                    1800-COOLIE-24 (Toll Free)
                   </Text>
                 </TouchableOpacity>
               </View>

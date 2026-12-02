@@ -1,10 +1,11 @@
-import { useState, useRef,useEffect } from "react";
-import {View,Text,TextInput,TouchableOpacity,Animated,Dimensions,ImageBackground,StatusBar,Alert} from "react-native";
+import { useState, useRef, useEffect } from "react";
+import { View, Text, TextInput, TouchableOpacity, Animated, Dimensions, ImageBackground, StatusBar, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useAppStore from "@/store/useAppStore";
 import authService from "@/services/authService";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const { width, height } = Dimensions.get("window");
 const C = {
@@ -21,13 +22,18 @@ const C = {
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { setPhone, setLoading, setError, clearError,logout } = useAppStore();
+  const { setPhone, setLoading, setError, clearError, logout } = useAppStore();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [focused, setFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const pressAnim = useRef(new Animated.Value(1)).current;
 
   const isValid = phoneNumber.length === 10;
+
+      useEffect(() => {
+      AsyncStorage.clear();
+    }, [])
+
 
   const handleLogin = async () => {
     if (!isValid || isSubmitting) return;
@@ -38,12 +44,12 @@ export default function LoginScreen() {
     try {
       // Send OTP
       const response = await authService.sendOTP(phoneNumber, 'worker');
-      
+
       if (response.success) {
         // Store phone number in store
         setPhone(phoneNumber);
-        const OTP=response.otp;
-        
+        const OTP = response.otp;
+
         // Animate button press
         Animated.sequence([
           Animated.timing(pressAnim, {
@@ -58,10 +64,10 @@ export default function LoginScreen() {
           }),
         ]).start(() => {
           // Navigate to OTP screen
-          router.push({ pathname: "/auth/otp", params: { phone: phoneNumber,OTP } });
+          router.push({ pathname: "/auth/otp", params: { phone: phoneNumber, OTP } });
         });
       } else {
-        console.log("response::",response)
+        console.log("response::", response)
         Alert.alert("Error", response.message || "Failed to send OTP");
       }
     } catch (error) {
@@ -72,13 +78,14 @@ export default function LoginScreen() {
       );
     } finally {
       setIsSubmitting(false);
+      router.push({ pathname: "/auth/otp", params: { phone: phoneNumber, OTP } });
     }
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
+
       {/* Full Screen Background Image */}
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
@@ -255,10 +262,10 @@ export default function LoginScreen() {
                 }}
               />
             </View>
-            <Text style={{ 
-              color: C.text2, 
-              fontSize: 12, 
-              marginTop: 6, 
+            <Text style={{
+              color: C.text2,
+              fontSize: 12,
+              marginTop: 6,
               fontWeight: "500",
               textAlign: "right",
             }}>
@@ -286,9 +293,9 @@ export default function LoginScreen() {
                   opacity: isValid && !isSubmitting ? 1 : 0.6,
                 }}
               >
-                <Text style={{ 
-                  color: C.white, 
-                  fontSize: 17, 
+                <Text style={{
+                  color: C.white,
+                  fontSize: 17,
                   fontWeight: "700",
                   letterSpacing: 0.5,
                 }}>
@@ -298,15 +305,15 @@ export default function LoginScreen() {
             </Animated.View>
 
             {/* OR Divider */}
-            <View style={{ 
-              flexDirection: 'row', 
-              alignItems: 'center', 
-              marginVertical: 20 
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              marginVertical: 20
             }}>
               <View style={{ flex: 1, height: 1, backgroundColor: C.border }} />
-              <Text style={{ 
-                color: C.text2, 
-                fontSize: 13, 
+              <Text style={{
+                color: C.text2,
+                fontSize: 13,
                 paddingHorizontal: 16,
                 fontWeight: "500",
               }}>
@@ -317,7 +324,7 @@ export default function LoginScreen() {
 
             {/* Single Social Login Button */}
             <TouchableOpacity
-            onPress={()=>{router.push("/register/category")}}
+              onPress={() => { router.push("/register/category") }}
               style={{
                 height: 50,
                 borderRadius: 12,
@@ -336,10 +343,10 @@ export default function LoginScreen() {
               }}
             >
               <Text style={{ fontSize: 18 }}>📱</Text>
-              <Text style={{ 
-                color: C.navy, 
-                fontSize: 14, 
-                fontWeight: "600" 
+              <Text style={{
+                color: C.navy,
+                fontSize: 14,
+                fontWeight: "600"
               }}>
                 Continue with registration
               </Text>

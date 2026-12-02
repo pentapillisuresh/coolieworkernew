@@ -1,4 +1,4 @@
-// ─── KOOLI Worker App – Complete Mock Data ───────────────────────────────────
+// ─── COOLIE Worker App – Complete Mock Data ───────────────────────────────────
 
 export const LANGUAGES = [
   { id: "en", name: "English", nativeName: "English", flag: "🇬🇧" },
@@ -12,7 +12,7 @@ export const LANGUAGES = [
 export const WORKER_CATEGORIES = [
   {
     id: "railway",
-    name: "Railway Koolie",
+    name: "Railway Cooliee",
     icon: "Train",
     emoji: "🚂",
     color: "#3B82F6",
@@ -592,7 +592,7 @@ export const MOCK_NOTIFICATIONS = [
     id: "n4",
     type: "announcement",
     title: "New Feature: Training Videos",
-    body: "Learn new skills and earn more with Kooli Academy",
+    body: "Learn new skills and earn more with Coolie Academy",
     time: "Yesterday",
     read: true,
     icon: "GraduationCap",
@@ -869,7 +869,7 @@ export const FAQ_LIST = [
     id: "f2",
     question: "How does payment work?",
     answer:
-      "Payments are credited to your Kooli Wallet within 2 hours of job completion. You can withdraw to your bank account anytime.",
+      "Payments are credited to your Coolie Wallet within 2 hours of job completion. You can withdraw to your bank account anytime.",
   },
   {
     id: "f3",

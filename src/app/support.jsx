@@ -621,7 +621,7 @@ export default function SupportScreen() {
                       Call Support
                     </Text>
                     <Text style={{ color: C.text2, fontSize: 11, marginTop: 1 }}>
-                      1800-KOOLI-24 (Toll Free)
+                      1800-COOLIE-24 (Toll Free)
                     </Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}>
                       <Clock size={10} color={C.text2} />
@@ -673,7 +673,7 @@ export default function SupportScreen() {
                     <Text
                       style={{ color: C.white, fontSize: 13, fontWeight: "800" }}
                     >
-                      Emergency: 9999-KOOLI
+                      Emergency: 9999-COOLIE
                     </Text>
                   </TouchableOpacity>
                 </View>

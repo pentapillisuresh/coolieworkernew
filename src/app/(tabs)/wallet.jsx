@@ -145,7 +145,7 @@ export default function WalletTabScreen() {
             >
               <View>
                 <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-                  Kooli Wallet Balance
+                  Coolie Wallet Balance
                 </Text>
                 <Text
                   style={{

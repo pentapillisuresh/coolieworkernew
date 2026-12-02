@@ -153,9 +153,9 @@ export default function ApprovedScreen() {
                   paddingHorizontal: 16,
                 }}
               >
-                Welcome to the Kooli worker family,{" "}
+                Welcome to the Coolie worker family,{" "}
                 <Text style={{ color: C.navy, fontWeight: "700" }}>
-                  {user?.fullName || "Kooli Worker"}!
+                  {user?.fullName || "Coolie Worker"}!
                 </Text>
               </Text>
             </Animated.View>
@@ -170,7 +170,7 @@ export default function ApprovedScreen() {
               <View style={{ flexDirection: "row", gap: 10, marginBottom: 20 }}>
                 {[
                   { icon: Shield, label: "Verified\nWorker", color: "#3B82F6" },
-                  { icon: Award, label: "Kooli\nCertified", color: C.orange },
+                  { icon: Award, label: "Coolie\nCertified", color: C.orange },
                   { icon: Star, label: "Ready\nto Earn", color: C.success },
                 ].map(({ icon: Icon, label, color }) => (
                   <View

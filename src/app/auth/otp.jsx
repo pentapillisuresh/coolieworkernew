@@ -1,20 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Animated,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-  Alert,
-} from "react-native";
+import {View,Text,TextInput,TouchableOpacity,Animated,Dimensions,ImageBackground,StatusBar,Alert} from "react-native";
 import { useRouter,useLocalSearchParams } from "expo-router";
 import { ArrowLeft, RefreshCw } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useAppStore from "@/store/useAppStore";
 import authService from "@/services/authService";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const { width, height } = Dimensions.get("window");
 const C = {
@@ -107,29 +98,6 @@ export default function OTPScreen() {
     try {
       console.log('🔐 Verifying OTP for:', phoneNumber);
       
-      // For demo purposes, accept any 6-digit OTP if in development
-      // This helps with testing when backend isn't fully set up
-      if (__DEV__) {
-        console.log('🔑 Demo mode: Accepting OTP');
-        // Still try the real verification, but if it fails, allow demo mode
-        try {
-          const response = await authService.verifyOTP({
-            mobile: phoneNumber,
-            otp: entered,
-          });
-
-          if (response.success && response.token) {
-            handleSuccessfulVerification(response);
-            return;
-          }
-        } catch (apiError) {
-          console.log('API verification failed, using demo mode:', apiError);
-          // If API fails, still allow demo mode in development
-          handleDemoVerification();
-          return;
-        }
-      }
-
       // Real verification for production
       const response = await authService.verifyOTP({
         mobile: phoneNumber,
@@ -138,6 +106,8 @@ export default function OTPScreen() {
 
       if (response.success && response.token) {
         handleSuccessfulVerification(response);
+       await AsyncStorage.setItem("isLogin",'true');
+
       } else {
         setErrorMessage(response.error || "Invalid OTP. Please try again.");
         setOtp(Array(OTP_LEN).fill(""));
@@ -145,13 +115,7 @@ export default function OTPScreen() {
       }
     } catch (error) {
       console.error("OTP verification error:", error);
-      
-      // In development, allow demo mode
-      if (__DEV__) {
-        handleDemoVerification();
-        return;
-      }
-      
+            
       setErrorMessage(error.error || "Failed to verify OTP. Please try again.");
       setOtp(Array(OTP_LEN).fill(""));
       refs.current[0]?.focus();
@@ -179,40 +143,6 @@ export default function OTPScreen() {
     }, 900);
   };
 
-  // Demo mode: Bypass verification for development
-  const handleDemoVerification = () => {
-    console.log('🎯 Demo mode: Auto-verifying OTP');
-    // Create a demo user
-    const demoUser = {
-      id: `demo_${Date.now()}`,
-      name: "Demo Worker",
-      mobile: phoneNumber || "9876543210",
-      role: "worker",
-      isVerified: true,
-    };
-    const demoWorker = {
-      id: `demo_worker_${Date.now()}`,
-      userId: demoUser.id,
-      profession: "Electrician",
-      isVerified: true,
-      isAvailable: true,
-      rating: 4.5,
-      totalJobs: 0,
-    };
-    
-    setAuth("demo_token_" + Date.now(), demoUser, demoWorker);
-    setVerified(true);
-    Animated.spring(checkAnim, {
-      toValue: 1,
-      tension: 80,
-      friction: 6,
-      useNativeDriver: true,
-    }).start();
-
-    setTimeout(() => {
-      router.replace("/(tabs)/home");
-    }, 900);
-  };
 
   const handleResend = async () => {
     if (timer > 0 || isSubmitting) return;

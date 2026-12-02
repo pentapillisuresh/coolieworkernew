@@ -70,6 +70,7 @@ export const useWorkerJob = (bookingId?: number) => {
         return false;
       }
 console.log("status::",status)
+console.log("bookingId::",bookingId)
       try {
         return await socketService.emit(
           "job-status-change",

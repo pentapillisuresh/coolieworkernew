@@ -252,7 +252,7 @@ export default function WorkerTypeScreen() {
               letterSpacing: 2,
               fontWeight: "300",
             }}>
-              KOOLI
+              COOLIE
             </Text>
           </View>
         </View>

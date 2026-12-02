@@ -15,7 +15,8 @@ import useAppStore from "@/store/useAppStore";
 import authService from "@/services/authService";
 import userService from "@/services/userService";
 import workerService from "@/services/workerService";
-import documentService from "@/services/documentService";
+import documentService from "../../services/documentService";
+import SignedImage from "../../components/SignedImage";
 
 const { width } = Dimensions.get("window");
 const C = {
@@ -317,9 +318,12 @@ export default function ProfileScreen() {
     }
     setSaving(true);
     try {
+
       if (editingDocId) {
+        console.log("rrr edit::")
+
         // Update existing
-        const updated = await documentService.update(editingDocId, {
+        const updated = await documentService.updateDocument(editingDocId, {
           documentType: newDocType,
           file: pickedFile,
         });
@@ -328,11 +332,7 @@ export default function ProfileScreen() {
         );
       } else {
         // Add new
-        const created = await documentService.add({
-          documentType: newDocType,
-          file: pickedFile,
-        });
-        setDocs((prev) => [...prev, created]);
+        const created = await documentService.uploadDocument(newDocType, pickedFile);        setDocs((prev) => [...prev, created]);
       }
       setPickedFile(null);
       setEditingDocId(null);
@@ -383,7 +383,7 @@ export default function ProfileScreen() {
 
   const onShare = () => {
     Share.share({
-      message: `Join me on KOOLI – India's #1 worker platform! Use my referral code KW-${Math.floor(Math.random() * 9000 + 1000)} to earn ₹500 bonus. Download now!`,
+      message: `Join me on COOLIE – India's #1 worker platform! Use my referral code KW-${Math.floor(Math.random() * 9000 + 1000)} to earn ₹500 bonus. Download now!`,
     });
   };
 
@@ -430,7 +430,7 @@ export default function ProfileScreen() {
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.white, fontSize: 18, fontWeight: "900" }}
                 numberOfLines={1}>
-                {user?.name || "Kooli Worker"}
+                {user?.name || "Coolie Worker"}
               </Text>
               <View style={{ flexDirection: "row", alignItems: "center",
                 gap: 6, marginTop: 2 }}>
@@ -523,7 +523,6 @@ export default function ProfileScreen() {
               label="Work Profile"
               sub={`${professionShort} • ${expLabel}`}
               color={C.orange}
-              onPress={() => router.push("/profile/work")}
             />
             <MenuItem
               icon={FileText}
@@ -644,13 +643,13 @@ export default function ProfileScreen() {
               textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
               Uploaded ({docs.length})
             </Text>
-            {docs.map((d) => (
+            {docs.map((d,i) => (
               <View key={d.id} style={{ flexDirection: "row", alignItems: "center",
                 padding: 10, backgroundColor: "#F4F6FA", borderRadius: 12,
                 marginBottom: 8, gap: 10 }}>
-                <Image source={{ uri: d.filePath }}
-                  style={{ width: 44, height: 44, borderRadius: 10,
-                    backgroundColor: "#E5E7EB" }} />
+
+<SignedImage key={i} path={d.filePath} style={styles.photoThumb} />
+
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.dark, fontSize: 13, fontWeight: "700",
                     textTransform: "capitalize" }}>
@@ -742,3 +741,8 @@ export default function ProfileScreen() {
     </View>
   );
 }
+
+const styles = {
+  photoThumb: { width: 44, height: 44, borderRadius: 10,
+    backgroundColor: "#E5E7EB" },
+};

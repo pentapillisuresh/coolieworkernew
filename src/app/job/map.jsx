@@ -69,7 +69,7 @@ const getManeuverIcon = (maneuver) => {
   return <ArrowUp size={24} color={C.white} />;
 };
 
-const normalize = (s) => String(s || "pending").trim().replace(/-/g, "_");
+const normalize = (s) => String(s || "pending").trim().replace(/_/g, "-");
 
 // ═══════════════════════════════════════════════════════════════
 // Screen
@@ -109,7 +109,7 @@ export default function MapScreen() {
   const bookingId = job?.bookingId || null;
   const { jobStatus, updateJobStatus, isConnected } = useWorkerJob(bookingId);
   const currentStatus = normalize(jobStatus || job?.status || "pending");
-
+console.log("jobStatus::",job?.status)
   // ─── Hook: GPS + socket emission (single source of truth) ───
   useWorkerLocation(bookingId, currentStatus);
 
@@ -237,7 +237,7 @@ export default function MapScreen() {
   //   4. Arrival detection
   useEffect(() => {
     if (!destination || isLoading || !bookingId) return;
-    if (currentStatus !== "on_the_way" && currentStatus !== "arrived") return;
+    if (currentStatus !== "on-the-way" && currentStatus !== "arrived") return;
 
     let cancelled = false;
 
@@ -349,7 +349,7 @@ export default function MapScreen() {
 
   const headerTitle = hasArrived
     ? "Arrived"
-    : currentStatus === "on_the_way"
+    : currentStatus === "on-the-way"
       ? "Navigating..."
       : currentStatus === "arrived"
         ? "At the location"
@@ -378,7 +378,7 @@ export default function MapScreen() {
       </View>
 
       {/* ─── Turn-by-turn banner ─── */}
-      {activeInstruction && !hasArrived && currentStatus === "on_the_way" && (
+      {activeInstruction && !hasArrived && currentStatus === "on-the-way" && (
         <View style={styles.turnBanner}>
           <View style={styles.turnIcon}>{getManeuverIcon(activeInstruction.maneuver)}</View>
           <View style={{ flex: 1 }}>
@@ -466,13 +466,13 @@ export default function MapScreen() {
 
         <TouchableOpacity
           onPress={() => handleArrival(workerPos)}
-          disabled={hasArrived || isArriving || !workerPos || !isConnected || currentStatus !== "on_the_way"}
+          disabled={hasArrived || isArriving || !workerPos || !isConnected || currentStatus !== "on-the-way"}
           style={[
             styles.arriveBtn,
             {
               backgroundColor: hasArrived ? C.success : C.dark,
               opacity:
-                hasArrived || isArriving || !workerPos || !isConnected || currentStatus !== "on_the_way"
+                hasArrived || isArriving || !workerPos || !isConnected || currentStatus !== "on-the-way"
                   ? 0.7
                   : 1,
             },
@@ -488,11 +488,11 @@ export default function MapScreen() {
               ? "Arrived ✓"
               : isArriving
                 ? "Marking arrived..."
-                : currentStatus !== "on_the_way"
+                : currentStatus !== "on-the-way"
                   ? "Waiting for journey..."
                   : "I've Reached the Location"}
           </Text>
-          {!hasArrived && !isArriving && currentStatus === "on_the_way" && (
+          {!hasArrived && !isArriving && currentStatus === "on-the-way" && (
             <ChevronRight size={18} color={C.orange} />
           )}
         </TouchableOpacity>

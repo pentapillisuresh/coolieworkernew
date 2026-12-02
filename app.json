@@ -10,11 +10,11 @@
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocationWhenInUseUsageDescription": "Kooli needs your location to find nearby jobs",
-        "NSLocationAlwaysUsageDescription": "Kooli needs your location to track job progress",
-        "NSCameraUsageDescription": "Kooli needs camera access to upload photos and documents",
-        "NSPhotoLibraryUsageDescription": "Kooli needs photo access to upload images and documents",
-        "NSMicrophoneUsageDescription": "Kooli needs microphone access for audio features",
+        "NSLocationWhenInUseUsageDescription": "COOLIE needs your location to find nearby jobs",
+        "NSLocationAlwaysUsageDescription": "COOLIE needs your location to track job progress",
+        "NSCameraUsageDescription": "COOLIE needs camera access to upload photos and documents",
+        "NSPhotoLibraryUsageDescription": "COOLIE needs photo access to upload images and documents",
+        "NSMicrophoneUsageDescription": "COOLIE needs microphone access for audio features",
         "UIUserInterfaceStyle": "Automatic"
       },
       "bundleIdentifier": "com.esoteric.coolieworker",
@@ -109,8 +109,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kooli needs access to your photos to upload documents and profile pictures.",
-          "cameraPermission": "Kooli needs access to your camera to take photos for job documentation."
+          "photosPermission": "COOLIE needs access to your photos to upload documents and profile pictures.",
+          "cameraPermission": "COOLIE needs access to your camera to take photos for job documentation."
         }
       ],
       [

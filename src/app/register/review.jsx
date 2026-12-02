@@ -462,7 +462,7 @@ export default function ReviewScreen() {
                   }}
                 >
                   By submitting, you confirm that all information is accurate and
-                  agree to Kooli's Worker Terms of Service.
+                  agree to Coolie's Worker Terms of Service.
                 </Text>
               </View>
             </ScrollView>

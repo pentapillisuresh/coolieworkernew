@@ -158,7 +158,7 @@ export default function PaymentScreen() {
               textAlign: "center",
             }}
           >
-            Your earnings are in your Kooli Wallet
+            Your earnings are in your Coolie Wallet
           </Text>
         </Animated.View>
       </View>

@@ -114,7 +114,7 @@ function VideoCard({ video, onPress }) {
           {video.title}
         </Text>
         <Text style={{ color: C.text2, fontSize: 10, marginTop: 2 }}>
-          by {video.instructor || "Kooli Academy"}
+          by {video.instructor || "Coolie Academy"}
         </Text>
         <View
           style={{
@@ -461,7 +461,7 @@ export default function TrainingScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.white, fontSize: 13, fontWeight: "800" }}>
-                      Kooli Academy
+                      Coolie Academy
                     </Text>
                     <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 11, marginTop: 1 }}>
                       {videos.length} courses available

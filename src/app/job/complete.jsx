@@ -148,7 +148,7 @@ export default function CompleteScreen() {
               textAlign: "center",
             }}
           >
-            Excellent work, Kooli Worker!
+            Excellent work, Coolie Worker!
           </Text>
         </Animated.View>
       </View>
