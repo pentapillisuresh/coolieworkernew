@@ -111,7 +111,7 @@ export const usePushNotifications = () => {
     };
   }, [isAuthenticated, user]);
 
-  // Send local notification (for demo/testing)
+  // Send local notification (for testing)
   const sendLocalNotification = async (title, body, data = {}) => {
     try {
       await Notifications.scheduleNotificationAsync({

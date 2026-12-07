@@ -344,7 +344,8 @@ export default function PendingVerificationScreen() {
                 </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity
+              
+              {/* <TouchableOpacity
                 onPress={handleBypass}
                 style={{
                   marginTop: 16,
@@ -367,7 +368,7 @@ export default function PendingVerificationScreen() {
                   Demo: Skip Verification
                 </Text>
                 <ArrowRight size={18} color={C.white} />
-              </TouchableOpacity>
+              </TouchableOpacity> */}
             </ScrollView>
           </View>
         </View>

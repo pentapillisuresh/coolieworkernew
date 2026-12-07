@@ -418,30 +418,6 @@ export default function OTPScreen() {
                 </TouchableOpacity>
               )}
             </View>
-
-            {__DEV__ && (
-              <View
-                style={{
-                  marginTop: 20,
-                  backgroundColor: "#FFFBEB",
-                  padding: 12,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: "#FDE68A",
-                }}
-              >
-                <Text
-                  style={{
-                    color: "#92400E",
-                    fontSize: 12,
-                    textAlign: "center",
-                    fontWeight: "600",
-                  }}
-                >
-                  🔑 Demo: Enter any 6 digits to continue
-                </Text>
-              </View>
-            )}
           </View>
         </View>
       </ImageBackground>

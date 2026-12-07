@@ -229,7 +229,6 @@ export default function TeamScreen() {
     setIsSubmitting(true);
     try {
       // This would create a worker or add to team
-      // For demo, we'll just add to local state
       const newMember = {
         id: `w${Date.now()}`,
         name: newWorker.name,
