@@ -109,7 +109,7 @@ export default function MapScreen() {
   const bookingId = job?.bookingId || null;
   const { jobStatus, updateJobStatus, isConnected } = useWorkerJob(bookingId);
   const currentStatus = normalize(jobStatus || job?.status || "pending");
-console.log("jobStatus::",job?.status)
+
   // ─── Hook: GPS + socket emission (single source of truth) ───
   useWorkerLocation(bookingId, currentStatus);
 

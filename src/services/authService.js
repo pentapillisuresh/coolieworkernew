@@ -112,7 +112,7 @@ export const authService = {
    */
   async resendOTP(mobile) {
     try {
-      const response = await api.post('/auth/resend-otp', { mobile });
+      const response = await api.post('/auth/resend-worker-otp', { mobile });
       return response.data;
     } catch (error) {
       console.error('Resend OTP error:', error);

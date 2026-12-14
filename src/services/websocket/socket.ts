@@ -597,14 +597,26 @@ class SocketService {
     bookingId: number,
     message: string
   ): Promise<boolean> {
-    if (!message?.trim()) return false;
-
+    const trimmed = message?.trim();
+    if (!trimmed) return false;
+  
+    // Guard against disconnection — emit() already does this, but
+    // it's worth logging for debugging
+    if (!this.isConnected()) {
+      console.warn("sendChatMessage: socket not connected");
+      return false;
+    }
+  
+    if (trimmed.length > 2000) {
+      console.warn("sendChatMessage: message exceeds 2000 chars");
+      return false;
+    }
+  
     return this.emit("chat-message", {
-      bookingId,
-      message: message.trim(),
+      bookingId: Number(bookingId),
+      message: trimmed,
     });
   }
-
   // ------------------------------------------------
   // LISTENER MANAGEMENT
   // ------------------------------------------------

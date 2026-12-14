@@ -17,6 +17,7 @@ const C = {
   border: "#E5E7EB",
   success: "#10B981",
   light: "#FFF7F4",
+  error: "#DC2626",
 };
 
 const OTP_LEN = 6;
@@ -71,13 +72,50 @@ export default function OTPScreen() {
   }, [OTP]);
 
   const handleChange = (val, i) => {
-    if (!/^[0-9]?$/.test(val)) return;
+    // Allow only numeric characters
+    const cleaned = val.replace(/[^0-9]/g, "");
+  
+    if (!cleaned) {
+      const next = [...otp];
+      next[i] = "";
+      setOtp(next);
+      setErrorMessage("");
+      return;
+    }
+  
+    // Handle OTP paste (6 digits at once)
+    if (cleaned.length > 1) {
+      const pastedOTP = cleaned.slice(0, OTP_LEN).split("");
+      const next = Array(OTP_LEN).fill("");
+  
+      pastedOTP.forEach((digit, index) => {
+        next[index] = digit;
+      });
+  
+      setOtp(next);
+      setErrorMessage("");
+  
+      const focusIndex = Math.min(pastedOTP.length, OTP_LEN - 1);
+      refs.current[focusIndex]?.focus();
+  
+      if (pastedOTP.length === OTP_LEN) {
+        handleVerify(pastedOTP.join(""));
+      }
+  
+      return;
+    }
+  
+    // Normal single digit entry
     const next = [...otp];
-    next[i] = val;
+    next[i] = cleaned;
     setOtp(next);
     setErrorMessage("");
-    if (val && i < OTP_LEN - 1) refs.current[i + 1]?.focus();
-    if (next.every((d) => d !== "") && next.join("").length === OTP_LEN) {
+  
+    if (i < OTP_LEN - 1) {
+      refs.current[i + 1]?.focus();
+    }
+  
+    if (next.every((d) => d !== "")) {
       handleVerify(next.join(""));
     }
   };
@@ -320,7 +358,7 @@ export default function OTPScreen() {
                   onChangeText={(val) => handleChange(val, i)}
                   onKeyPress={(e) => handleKeyPress(e, i)}
                   keyboardType="number-pad"
-                  maxLength={1}
+                  maxLength={OTP_LEN}
                   selectTextOnFocus
                   editable={!verified && !isSubmitting}
                   style={{

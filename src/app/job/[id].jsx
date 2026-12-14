@@ -1,21 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import {
-  View, Text, ScrollView, TouchableOpacity, Linking, Alert, StatusBar,
-  ActivityIndicator, TextInput, Dimensions
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Linking, Alert, StatusBar, ActivityIndicator, TextInput, Dimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  ArrowLeft, Phone, MessageSquare, Navigation, MapPin, Clock, Calendar,
-  Star, FileText, X, CheckCircle, Camera
-} from "lucide-react-native";
+import { ArrowLeft, Phone, MessageSquare, Navigation, MapPin, Clock, Calendar, Star, FileText, X, CheckCircle, Camera } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
-
 import jobService from "@/services/jobService";
 import useAppStore from "@/store/useAppStore";
 import { useWorkerJob } from "@/hooks/useWorkerJob";
-import {useWorkerLocation} from "../../hooks/useWorkerTracking";
+import { useWorkerLocation } from "../../hooks/useWorkerTracking";
+import { socketService } from "@/services/websocket/socket";
 import SignedImage from "@/components/SignedImage";
+import api from '../../services/api';
 
 const { width } = Dimensions.get("window");
 
@@ -34,23 +29,23 @@ const C = {
 
 // ─── Status config (underscore keys — matches backend ENUM) ─────
 const STATUS_CONFIG = {
-  pending:     { label: "PENDING",     color: "#6B7280", bg: "#F3F4F6" },
-  assigned:    { label: "ASSIGNED",    color: "#2563EB", bg: "#DBEAFE" },
-  accepted:    { label: "ACCEPTED",    color: "#10B981", bg: "#DCFCE7" },
-  on_the_way:  { label: "ON THE WAY",  color: "#8B5CF6", bg: "#EDE9FE" },
-  arrived:     { label: "ARRIVED",     color: "#F59E0B", bg: "#FEF3C7" },
+  pending: { label: "PENDING", color: "#6B7280", bg: "#F3F4F6" },
+  assigned: { label: "ASSIGNED", color: "#2563EB", bg: "#DBEAFE" },
+  accepted: { label: "ACCEPTED", color: "#10B981", bg: "#DCFCE7" },
+  on_the_way: { label: "ON THE WAY", color: "#8B5CF6", bg: "#EDE9FE" },
+  arrived: { label: "ARRIVED", color: "#F59E0B", bg: "#FEF3C7" },
   in_progress: { label: "IN PROGRESS", color: "#8B5CF6", bg: "#EDE9FE" },
-  completed:   { label: "COMPLETED",   color: "#10B981", bg: "#DCFCE7" },
-  cancelled:   { label: "CANCELLED",   color: "#EF4444", bg: "#FEE2E2" },
+  completed: { label: "COMPLETED", color: "#10B981", bg: "#DCFCE7" },
+  cancelled: { label: "CANCELLED", color: "#EF4444", bg: "#FEE2E2" },
 };
 
 const PROGRESS_STEPS = [
-  { key: "assigned",    label: "Assigned" },
-  { key: "accepted",    label: "Accepted" },
-  { key: "on_the_way",  label: "On the Way" },
-  { key: "arrived",     label: "Arrived" },
+  { key: "assigned", label: "Assigned" },
+  { key: "accepted", label: "Accepted" },
+  { key: "on_the_way", label: "On the Way" },
+  { key: "arrived", label: "Arrived" },
   { key: "in_progress", label: "In Progress" },
-  { key: "completed",   label: "Completed" },
+  { key: "completed", label: "Completed" },
 ];
 
 const getProgressIndex = (status) => {
@@ -66,7 +61,7 @@ export default function JobDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { setActiveJob } = useAppStore();
-
+  const currentUserId = useAppStore((s) => s.user?.id);
   const jobId = Array.isArray(id) ? id[0] : id;
 
   // ─── Local state ───
@@ -78,7 +73,16 @@ export default function JobDetailsScreen() {
   const [beforePhotos, setBeforePhotos] = useState([]);
   const [afterPhotos, setAfterPhotos] = useState([]);
 
-  const mountedRef = useRef(true);
+// ─── Chat state ───
+const [showChat, setShowChat] = useState(false);
+const [messages, setMessages] = useState([]);
+const [messageText, setMessageText] = useState("");
+const [chatLoading, setChatLoading] = useState(false);
+const [unreadCount, setUnreadCount] = useState(0);
+const [sending, setSending] = useState(false);
+
+const mountedRef = useRef(true);
+const flatListRef = useRef(null);
 
   // ─── Load job from REST (source of truth for static data) ───
   const loadJob = useCallback(async () => {
@@ -127,6 +131,94 @@ export default function JobDetailsScreen() {
     );
   }, [jobStatus]);
 
+  // ─── Chat: load history when modal opens ───
+  const loadChatHistory = useCallback(async () => {
+    if (!bookingId) return;
+    setChatLoading(true);
+    try {
+      const res = await api.get(`/chat/${bookingId}/messages?page=1&limit=100`);
+      const items = res?.data?.data?.items || [];
+      setMessages(items);
+
+      // Mark all as read
+      await api.post(`/chat/${bookingId}/read`).catch(() => {});
+      setUnreadCount(0);
+    } catch (err) {
+      console.warn("Failed to load chat history:", err?.message);
+    } finally {
+      setChatLoading(false);
+    }
+  }, [bookingId]);
+
+  // ─── Chat: unread counter on mount ───
+  useEffect(() => {
+    if (!bookingId || !currentUserId) return;
+    const loadUnread = async () => {
+      try {
+        const res = await api.get(`/chat/${bookingId}/messages?page=1&limit=100`);
+        const items = res?.data?.data?.items || [];
+        const unread = items.filter(
+          (m) => m.senderId !== currentUserId && !m.readAt,
+        ).length;
+        setUnreadCount(unread);
+      } catch { /* silent */ }
+    };
+    loadUnread();
+  }, [bookingId, currentUserId]);
+
+  // ─── Chat: real-time incoming ───
+  useEffect(() => {
+    if (!bookingId) return;
+    const unsub = socketService.on("chat-message", async (data) => {
+      if (Number(data.bookingId) !== Number(bookingId)) return;
+
+      // Deduplicate
+      setMessages((prev) => {
+        if (prev.some((m) => m.id && m.id === data.id)) return prev;
+        return [...prev, data];
+      });
+
+      // Increment unread if modal closed and not my message
+      if (!showChat && data.senderId !== currentUserId) {
+        setUnreadCount((n) => n + 1);
+      }
+
+      // Mark read if modal open
+      if (showChat && data.senderId !== currentUserId) {
+        await api.post(`/chat/${bookingId}/read`).catch(() => {});
+      }
+    });
+    return unsub;
+  }, [bookingId, showChat, currentUserId]);
+
+  // ─── Chat: auto-scroll ───
+  useEffect(() => {
+    if (showChat && messages.length > 0) {
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [messages, showChat]);
+
+  const openChat = async () => {
+    setShowChat(true);
+    await loadChatHistory();
+  };
+
+  const handleSendMessage = async () => {
+    const message = messageText.trim();
+    if (!message) return;
+    if (!isConnected) return Alert.alert("Connection", "Waiting for connection...");
+
+    setSending(true);
+    try {
+      await socketService.sendChatMessage(Number(bookingId), message);
+      setMessageText("");
+    } finally {
+      setSending(false);
+    }
+  };
+
   // ─── Actions ───
   const handleAccept = useCallback(async () => {
     if (isProcessing || !bookingId) return;
@@ -152,7 +244,7 @@ export default function JobDetailsScreen() {
           if (isProcessing || !bookingId) return;
           setIsProcessing(true);
           try {
-            const ok = await updateJobStatus("cancelled");
+            const ok = await updateJobStatus("rejected");
             if (!ok) throw new Error("Unable to decline.");
             router.back();
           } catch (e) {
@@ -458,7 +550,7 @@ export default function JobDetailsScreen() {
       </View>
 
       {/* Body */}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }}>
         {/* Progress Timeline */}
         <View style={{ backgroundColor: C.white, borderRadius: 16, padding: 14, marginBottom: 12 }}>
           <Text style={{ color: C.dark, fontSize: 14, fontWeight: "800", marginBottom: 12 }}>Progress</Text>
@@ -497,12 +589,19 @@ export default function JobDetailsScreen() {
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
           {[
             { icon: Phone, label: "Call", onPress: () => jobData.customer.phone ? Linking.openURL(`tel:${jobData.customer.phone}`) : null, color: C.dark },
-            { icon: MessageSquare, label: "Chat", onPress: () => router.push({ pathname: "/job/chat", params: { jobId: id } }), color: C.dark },
+            { icon: MessageSquare, label: "Chat", onPress: openChat, color: C.dark },
             { icon: Navigation, label: "Navigate", onPress: () => router.push({ pathname: "./map", params: { jobId: String(id), latitude: jobData.location.lat, longitude: jobData.location.lng } }), color: C.orange, primary: true },
           ].map(({ icon: Icon, label, onPress, color, primary }) => (
-            <TouchableOpacity key={label} onPress={onPress} style={{ flex: 1, height: 48, borderRadius: 14, backgroundColor: primary ? C.orange : C.bg, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, borderWidth: primary ? 0 : 1, borderColor: C.border }}>
+            <TouchableOpacity key={label} onPress={onPress} style={{ flex: 1, height: 48, borderRadius: 14, backgroundColor: primary ? C.orange : C.bg, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, borderWidth: primary ? 0 : 1, borderColor: C.border, position: "relative" }}>
               <Icon size={18} color={primary ? C.white : color} />
               <Text style={{ color: primary ? C.white : C.dark, fontSize: 12, fontWeight: "700" }}>{label}</Text>
+              {label === "Chat" && unreadCount > 0 && (
+                <View style={{ position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#EF4444", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+                  <Text style={{ fontSize: 10, fontWeight: "900", color: "#FFFFFF" }}>
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </Text>
+                </View>
+              )}
             </TouchableOpacity>
           ))}
         </View>
@@ -598,10 +697,70 @@ export default function JobDetailsScreen() {
           ))}
         </View>
       </ScrollView>
-<View style={{overflow:'scroll'}}>
+      <View style={{ overflow: 'scroll' }}>
 
-      {renderBottomCTA()}
-</View>
+        {renderBottomCTA()}
+      </View>
+      {/* ─── Chat Modal ─── */}
+      <Modal visible={showChat} animationType="slide" transparent onRequestClose={() => setShowChat(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+          <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, height: "75%" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+              <Text style={{ fontSize: 18, fontWeight: "800", color: "#1F2937" }}>
+                Chat with {jobData.customer.name}
+              </Text>
+              <TouchableOpacity onPress={() => setShowChat(false)}>
+                <X size={24} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+
+            {chatLoading ? (
+              <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+                <ActivityIndicator color={C.orange} />
+                <Text style={{ marginTop: 8, color: C.text2 }}>Loading messages...</Text>
+              </View>
+            ) : (
+              <FlatList
+                ref={flatListRef}
+                data={messages}
+                keyExtractor={(item, idx) => (item.id ? String(item.id) : `tmp-${idx}`)}
+                contentContainerStyle={{ paddingVertical: 8 }}
+                onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+                renderItem={({ item }) => {
+                  const isMine = item.senderId === currentUserId || item.senderType === "worker";
+                  return (
+                    <View style={{ alignSelf: isMine ? "flex-end" : "flex-start", backgroundColor: isMine ? C.orange : "#F3F8EF", padding: 10, borderRadius: 12, marginVertical: 4, maxWidth: "80%" }}>
+                      <Text style={{ color: isMine ? "#FFFFFF" : "#1F2937", fontSize: 14 }}>{item.message}</Text>
+                      <Text style={{ fontSize: 9, color: isMine ? "rgba(255,255,255,0.7)" : "#9CA3AF", marginTop: 4, textAlign: isMine ? "right" : "left" }}>
+                        {item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
+                      </Text>
+                    </View>
+                  );
+                }}
+                ListEmptyComponent={<Text style={{ textAlign: "center", color: C.text2, marginTop: 24 }}>No messages yet. Start the conversation!</Text>}
+              />
+            )}
+
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#F3F8EF", paddingTop: 12 }}>
+              <TextInput
+                style={{ flex: 1, backgroundColor: "#F3F8EF", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, fontSize: 14 }}
+                placeholder="Type a message..."
+                placeholderTextColor="#9CA3AF"
+                value={messageText}
+                onChangeText={setMessageText}
+                multiline
+              />
+              <TouchableOpacity
+                onPress={handleSendMessage}
+                disabled={sending || !messageText.trim()}
+                style={{ backgroundColor: C.orange, borderRadius: 24, padding: 12, opacity: sending || !messageText.trim() ? 0.5 : 1 }}
+              >
+                {sending ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Send size={18} color="#FFFFFF" />}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -618,7 +777,7 @@ const styles = {
   bottomBar: {
     paddingTop: 12, paddingHorizontal: 16, paddingBottom: 24,
     backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.border,
-     gap: 10,
+    gap: 10,
   },
   btn: { height: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12 },
   primaryBtn: { backgroundColor: C.orange, flex: 1 },
@@ -629,7 +788,7 @@ const styles = {
   declineText: { color: C.text2, fontSize: 14, fontWeight: "700" },
   otpLabel: { fontSize: 13, fontWeight: "700", color: C.dark, marginBottom: 4 },
   otpInput: {
-     height: 48, borderRadius: 12, backgroundColor: C.bg,
+    height: 48, borderRadius: 12, backgroundColor: C.bg,
     paddingHorizontal: 16, fontSize: 18, fontWeight: "800",
     letterSpacing: 8, color: C.dark, textAlign: "center",
     borderWidth: 1, borderColor: C.border,

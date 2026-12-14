@@ -64,8 +64,10 @@ export const workerService = {
    * Toggle availability
    */
   async toggleAvailability() {
+    
     try {
       const { latitude, longitude } = await getWorkerLocation();
+      console.log("location::",latitude,",", longitude)
       const response = await api.patch('/workers/availability',{
         latitude,
         longitude,
