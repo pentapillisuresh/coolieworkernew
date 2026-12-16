@@ -272,22 +272,8 @@ export default function HomeScreen() {
     }
   };
 
-  const handleAccept = async (jobId) => {
-    try {
-      await jobService.acceptJob(jobId);
-      setAcceptedJobs((prev) => [...prev, jobId]);
-      setActiveJob(jobId);
-
-      const job = pendingJobs.find((j) => j.id === jobId);
-      if (job?.bookingId) {
-        joinBookingRoom(job.bookingId);
-      }
-
-      router.push("/jobs");
-    } catch (error) {
-      console.error("Accept job error:", error);
-      Alert.alert("Error", "Failed to accept job. Please try again.");
-    }
+  const handleAssigned = async (jobId) => {
+    router.push(`/job/${jobId}`);
   };
 
   const handleReject = (jobId) => {
@@ -900,28 +886,7 @@ export default function HomeScreen() {
 
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     <TouchableOpacity
-                      onPress={() => handleReject(job.id)}
-                      style={{
-                        flex: 1,
-                        height: 42,
-                        borderRadius: 12,
-                        borderWidth: 2,
-                        borderColor: C.border,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexDirection: "row",
-                        gap: 4,
-                      }}
-                    >
-                      <X size={16} color={C.text2} />
-                      <Text
-                        style={{ color: C.text2, fontSize: 13, fontWeight: "700" }}
-                      >
-                        Decline
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => handleAccept(job.id)}
+                      onPress={() => handleAssigned(job.id)}
                       style={{
                         flex: 2,
                         height: 42,
@@ -940,7 +905,7 @@ export default function HomeScreen() {
                     >
                       <Zap size={16} color={C.white} />
                       <Text style={{ color: C.white, fontSize: 14, fontWeight: "800" }}>
-                        Accept Job
+                        Job Assigned
                       </Text>
                     </TouchableOpacity>
                   </View>
