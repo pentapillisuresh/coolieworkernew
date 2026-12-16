@@ -5,10 +5,8 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Dimensions,
-  ImageBackground,
+  StyleSheet,
   StatusBar,
-  Platform,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -20,7 +18,7 @@ import {
   ChevronRight,
   Upload,
   CheckCircle,
-  AlertCircle,
+  Check,
   FileText,
   Info,
   X,
@@ -29,116 +27,86 @@ import useAppStore from "@/store/useAppStore";
 import { uploadService } from "@/services/uploadService";
 import authService from "../../services/authService";
 
-const { width, height } = Dimensions.get("window");
-
 
 const C = {
-  navy: "#0D1B2A",
-  orange: "#FF6B35",
+  navy: "#102137",
+  orange: "#FF793F",
+  peach: "#FFF0E6",
   white: "#FFFFFF",
-  bg: "#F4F6FA",
-  text2: "#6B7280",
-  border: "#E5E7EB",
-  success: "#10B981",
+  text: "#586B82",
+  border: "#E1E8F0",
+  green: "#137050",
+  mint: "#E7F8EF",
 };
 
-// ─── Doc Card Component ─────────────────────────────────────
+// Document status and actions
 function DocCard({ doc, uploaded, onUpload, onRemove, uploading }) {
   const isUploading = uploading === doc.id;
 
   return (
-    <TouchableOpacity
-      onPress={onUpload}
-      activeOpacity={0.85}
-      disabled={isUploading}
-      style={{
-        backgroundColor: C.white,
-        borderRadius: 16,
-        padding: 16,
-        marginBottom: 10,
-        borderWidth: 2,
-        borderColor: uploaded ? C.success : C.border,
-        borderStyle: uploaded ? "solid" : "dashed",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        shadowColor: "#000",
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 2,
-        opacity: isUploading ? 0.6 : 1,
-      }}
-    >
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
-          backgroundColor: uploaded ? "#DCFCE7" : "#F4F6FA",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
+    <View style={[styles.card, uploaded && styles.completeCard]}>
+      <TouchableOpacity
+        onPress={onUpload}
+        activeOpacity={0.85}
+        disabled={isUploading}
+        accessibilityRole="button"
+        accessibilityState={{ busy: isUploading, disabled: isUploading }}
+        accessibilityLabel={[
+          doc.name,
+          doc.required ? "Required" : "Optional",
+          isUploading ? "Uploading" : uploaded ? "Uploaded. Tap to replace" : "Tap to upload",
+        ].join(". ")}
+        style={styles.cardAction}
       >
-        {isUploading ? (
-          <ActivityIndicator size="small" color={C.orange} />
-        ) : uploaded ? (
-          <CheckCircle size={22} color={C.success} />
-        ) : (
-          <Upload size={22} color="#9CA3AF" />
-        )}
-      </View>
-
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ color: C.navy, fontSize: 14, fontWeight: "700" }}>
-            {doc.name}
-          </Text>
-          {doc.required && !uploaded && (
-            <View
-              style={{
-                backgroundColor: "#FEF3C7",
-                paddingHorizontal: 6,
-                paddingVertical: 2,
-                borderRadius: 8,
-              }}
-            >
-              <Text style={{ color: "#92400E", fontSize: 9, fontWeight: "700" }}>
-                REQUIRED
-              </Text>
-            </View>
+        <View style={[styles.icon, uploaded && styles.mint]}>
+          {isUploading ? (
+            <ActivityIndicator size="small" color="#B54818" />
+          ) : uploaded ? (
+            <CheckCircle size={23} color={C.green} />
+          ) : (
+            <FileText size={22} color="#A53F14" />
           )}
         </View>
-        <Text
-          style={{
-            color: uploaded ? C.success : C.text2,
-            fontSize: 12,
-            marginTop: 2,
-            fontWeight: "500",
-          }}
-        >
-          {isUploading
-            ? "Uploading..."
-            : uploaded
-              ? "✓ Document uploaded successfully"
-              : "Tap to upload • JPG, PNG, PDF"}
-        </Text>
-      </View>
 
-      {uploaded && !isUploading ? (
+        <View style={styles.flex}>
+          <Text style={styles.docTitle}>{doc.name}</Text>
+          <View style={styles.statusRow}>
+            {isUploading ? (
+              <Text style={styles.caption}>Uploading…</Text>
+            ) : uploaded ? (
+              <Text style={styles.uploaded}>Uploaded</Text>
+            ) : (
+              <Text style={doc.required ? styles.required : styles.caption}>
+                {doc.required ? "Required" : "Optional"}
+              </Text>
+            )}
+            {!isUploading && (
+              <Text style={styles.caption}>
+                {uploaded ? "Tap to replace" : "Tap to upload"}
+              </Text>
+            )}
+          </View>
+        </View>
+
+        {!uploaded && !isUploading && (
+          <Upload size={19} color={C.navy} />
+        )}
+      </TouchableOpacity>
+
+      {uploaded && !isUploading && (
         <TouchableOpacity
           onPress={(e) => {
             e.stopPropagation?.();
             onRemove();
           }}
-          style={{ padding: 4 }}
+          accessibilityRole="button"
+          accessibilityLabel={"Remove " + doc.name}
+          style={styles.remove}
         >
-          <X size={20} color="#EF4444" />
+          <X size={19} color="#AB3232" />
         </TouchableOpacity>
-      ) : (
-        <AlertCircle size={16} color={doc.required ? "#F59E0B" : "#D1D5DB"} />
       )}
-    </TouchableOpacity>
+    </View>
   );
 }
 
@@ -345,285 +313,508 @@ export default function DocumentUploadScreen() {
   const isNextDisabled =
     (docList.length > 0 && !allRequiredUploaded) || isSubmitting;
 
-  // ─── Render ───────────────────────────────────────────────
+
+  // Visual progress only. The original validation above controls navigation.
+  const progress = docList.length
+    ? Math.min(100, (uploadCount / docList.length) * 100)
+    : 0;
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.navy }}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+    <View
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
+      <StatusBar barStyle="dark-content" backgroundColor={C.white} />
 
-      <ImageBackground
-        source={require("../../../assets/images/loginbg2.png")}
-        style={{ flex: 1, width, height }}
-        resizeMode="cover"
-      >
-        {/* Overlay */}
-        <View
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundColor: "rgba(13, 27, 42, 0.6)",
-          }}
-        />
-
-        <View
-          style={{
-            flex: 1,
-            paddingTop: insets.top + 20,
-            paddingHorizontal: 16,
-          }}
-        >
-          {/* Back */}
+      <View style={styles.page}>
+        {/* Registration navigation */}
+        <View style={styles.header}>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: "rgba(255,255,255,0.15)",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 12,
-              marginLeft: 2,
-            }}
+            style={styles.back}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <ArrowLeft size={20} color={C.white} strokeWidth={2} />
+            <ArrowLeft size={21} color={C.navy} />
           </TouchableOpacity>
 
-          {/* Header */}
-          <View style={{ marginBottom: 10, paddingHorizontal: 2 }}>
+          <Text style={styles.headerTitle}>Worker registration</Text>
+          <Text style={styles.step}>4 of 7</Text>
+        </View>
+
+        <View
+          style={styles.steps}
+          accessible
+          accessibilityLabel="Registration step 4 of 7"
+        >
+          {Array.from({ length: 7 }, (_, index) => (
             <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 2,
-              }}
-            >
-              <View
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: C.orange,
-                }}
-              />
-              <Text
-                style={{
-                  color: "rgba(255,255,255,0.5)",
-                  fontSize: 10,
-                  fontWeight: "600",
-                }}
-              >
-                STEP 4 OF 7 — DOCUMENTS
+              key={index}
+              style={[
+                styles.segment,
+                index < 4 && styles.filled,
+              ]}
+            />
+          ))}
+        </View>
+
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.heading}>
+            <Text style={styles.title}>Upload documents</Text>
+            <Text style={styles.subtitle}>
+              {cat?.name ? cat.name + " · " : ""}
+              {isSupervisor ? "Supervisor" : "Worker"}
+            </Text>
+          </View>
+
+          {docList.length > 0 && (
+            <View style={styles.summary}>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryTitle}>Documents uploaded</Text>
+                <Text style={styles.counter}>
+                  {uploadCount} / {docList.length}
+                </Text>
+              </View>
+
+              <View style={styles.track}>
+                <View
+                  style={[
+                    styles.bar,
+                    { width: progress + "%" },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.messageRow}>
+                {allRequiredUploaded ? (
+                  <CheckCircle color="#90E5BA" size={17} />
+                ) : (
+                  <Info color="#FFBC98" size={17} />
+                )}
+                <Text style={styles.message} accessibilityLiveRegion="polite">
+                  {!requiredDocs.length
+                    ? "All documents are optional."
+                    : allRequiredUploaded
+                      ? "All required documents uploaded."
+                      : "Upload all required documents to continue."}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {docList.length > 0 && (
+            <View style={styles.listTitle}>
+              <Text style={styles.sectionTitle}>Your documents</Text>
+              <Text style={styles.formats}>JPG, PNG or PDF</Text>
+            </View>
+          )}
+
+          {docList.map((doc) => (
+            <DocCard
+              key={doc.id}
+              doc={doc}
+              uploaded={!!docs[doc.id]}
+              uploading={uploadingDoc}
+              onUpload={() => handleUpload(doc.id)}
+              onRemove={() => handleRemove(doc.id)}
+            />
+          ))}
+
+          {docList.length === 0 && (
+            <View style={styles.empty}>
+              <CheckCircle size={32} color={C.green} />
+              <Text style={styles.sectionTitle}>No documents required</Text>
+              <Text style={styles.subtitle}>
+                You can continue to the experience step.
               </Text>
             </View>
+          )}
 
-            <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
-              Upload Documents
-            </Text>
-            <Text
-              style={{
-                color: "rgba(255,255,255,0.6)",
-                fontSize: 12,
-                marginTop: 2,
-              }}
-            >
-              Required for {cat?.name} — {isSupervisor ? "Supervisor" : "Worker"}
-            </Text>
-          </View>
-
-          {/* Progress bar */}
-          <View
-            style={{
-              height: 2,
-              backgroundColor: "rgba(255,255,255,0.1)",
-              borderRadius: 2,
-              marginBottom: 10,
-              marginHorizontal: 2,
-            }}
-          >
-            <View
-              style={{
-                height: 2,
-                width: "57%",
-                backgroundColor: C.orange,
-                borderRadius: 2,
-              }}
-            />
-          </View>
-
-          {/* Main Card */}
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(255,255,255,0.95)",
-              borderRadius: 20,
-              padding: 12,
-              shadowColor: "#000",
-              shadowOpacity: 0.15,
-              shadowRadius: 30,
-              shadowOffset: { width: 0, height: 10 },
-              elevation: 20,
-              marginBottom: 8,
-            }}
-          >
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 10 }}
-            >
-              {/* Counter */}
-              <View
-                style={{
-                  backgroundColor: C.white,
-                  borderRadius: 12,
-                  padding: 12,
-                  marginBottom: 14,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  borderWidth: 1,
-                  borderColor: C.border,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <FileText size={16} color={C.orange} />
-                  <Text style={{ color: C.navy, fontSize: 13, fontWeight: "700" }}>
-                    Documents Uploaded
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    backgroundColor: allRequiredUploaded ? "#DCFCE7" : "#FEF3C7",
-                    paddingHorizontal: 10,
-                    paddingVertical: 3,
-                    borderRadius: 20,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: allRequiredUploaded ? "#166534" : "#92400E",
-                      fontSize: 12,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {uploadCount} / {docList.length}
-                  </Text>
-                </View>
+          {/* Document photo guidance */}
+          {docList.length > 0 && (
+            <View style={styles.tips}>
+              <View style={styles.tipHeader}>
+                <Info size={18} color={C.navy} />
+                <Text style={styles.sectionTitle}>Photo guidelines</Text>
               </View>
 
-              {/* Doc list */}
-              {docList.map((doc) => (
-                <DocCard
-                  key={doc.id}
-                  doc={doc}
-                  uploaded={!!docs[doc.id]}
-                  uploading={uploadingDoc}
-                  onUpload={() => handleUpload(doc.id)}
-                  onRemove={() => handleRemove(doc.id)}
-                />
+              {[
+                "Use bright, natural light.",
+                "Keep all four corners in the photo.",
+                "Avoid glare and check that the text is clear.",
+                "Make sure the document is still valid.",
+              ].map((tip) => (
+                <View key={tip} style={styles.tipRow}>
+                  <Check size={15} color={C.green} strokeWidth={2.5} />
+                  <Text style={styles.tip}>{tip}</Text>
+                </View>
               ))}
+            </View>
+          )}
+        </ScrollView>
 
-              {docList.length === 0 && (
-                <View
-                  style={{
-                    backgroundColor: "#EFF6FF",
-                    padding: 16,
-                    borderRadius: 14,
-                    alignItems: "center",
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: "#1E40AF",
-                      fontSize: 14,
-                      fontWeight: "600",
-                    }}
-                  >
-                    No documents required for this category. You're good to go!
-                  </Text>
-                </View>
-              )}
-
-              {/* Guidelines */}
-              <View
-                style={{
-                  backgroundColor: "#EFF6FF",
-                  padding: 14,
-                  borderRadius: 14,
-                  marginTop: 10,
-                  borderWidth: 1,
-                  borderColor: "#BFDBFE",
-                }}
-              >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 8,
-                    marginBottom: 8,
-                  }}
-                >
-                  <Info size={14} color="#3B82F6" />
-                  <Text
-                    style={{
-                      color: "#1E40AF",
-                      fontSize: 13,
-                      fontWeight: "700",
-                    }}
-                  >
-                    Photo Guidelines
-                  </Text>
-                </View>
-                {[
-                  "Take photos in bright, natural light",
-                  "All 4 corners must be visible",
-                  "Avoid flash reflections & blur",
-                  "Documents must be currently valid",
-                ].map((tip) => (
-                  <Text
-                    key={tip}
-                    style={{ color: "#1E40AF", fontSize: 12, marginBottom: 2 }}
-                  >
-                    • {tip}
-                  </Text>
-                ))}
-              </View>
-            </ScrollView>
-          </View>
-
-          {/* Continue Button */}
+        {/* Separate footer keeps the button clear of the document list. */}
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
           <TouchableOpacity
             onPress={handleNext}
             disabled={isNextDisabled}
-            style={{
-              backgroundColor: isNextDisabled ? "#D1D5DB" : C.orange,
-              height: 48,
-              borderRadius: 12,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              shadowColor: C.orange,
-              shadowOpacity: isNextDisabled ? 0 : 0.3,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: isNextDisabled ? 0 : 6,
-              marginBottom: insets.bottom + 6,
-              opacity: isNextDisabled ? 0.6 : 1,
-            }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Next: Experience"
+            accessibilityState={{ disabled: isNextDisabled, busy: isSubmitting }}
+            style={[
+              styles.button,
+              isNextDisabled && styles.disabled,
+            ]}
           >
             {isSubmitting ? (
-              <ActivityIndicator color={C.white} />
+              <ActivityIndicator color={C.navy} />
             ) : (
               <>
-                <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
-                  Next: Experience
-                </Text>
-                <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+                <Text style={styles.buttonText}>Next: Experience</Text>
+                <ChevronRight size={20} color={C.navy} strokeWidth={2.5} />
               </>
             )}
           </TouchableOpacity>
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: C.white,
+  },
+
+  page: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+  },
+
+  flex: {
+    flex: 1,
+  },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+  },
+
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F3F5F8",
+  },
+
+  headerTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: C.navy,
+  },
+
+  step: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#9D390C",
+    backgroundColor: C.peach,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+
+  steps: {
+    flexDirection: "row",
+    gap: 5,
+    marginBottom: 4,
+  },
+
+  segment: {
+    height: 4,
+    flex: 1,
+    borderRadius: 3,
+    backgroundColor: "#E9EDF3",
+  },
+
+  filled: {
+    backgroundColor: C.orange,
+  },
+
+  content: {
+    paddingHorizontal: 1,
+    paddingBottom: 24,
+  },
+
+  heading: {
+    paddingVertical: 20,
+    gap: 6,
+  },
+
+  title: {
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: -0.6,
+    textAlign: "center",
+    color: C.navy,
+  },
+
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    color: C.text,
+  },
+
+  summary: {
+    backgroundColor: C.navy,
+    padding: 18,
+    borderRadius: 22,
+  },
+
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  summaryTitle: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "700",
+    color: C.white,
+  },
+
+  counter: {
+    color: "#FFD3BD",
+    fontSize: 20,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
+
+  track: {
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#344861",
+    marginVertical: 14,
+    overflow: "hidden",
+  },
+
+  bar: {
+    height: "100%",
+    borderRadius: 4,
+    backgroundColor: C.orange,
+  },
+
+  messageRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  message: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: "#E2EBF8",
+  },
+
+  listTitle: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+    marginTop: 22,
+    marginBottom: 12,
+  },
+
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: C.navy,
+    flexShrink: 1,
+  },
+
+  formats: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: C.text,
+  },
+
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 19,
+    marginBottom: 12,
+    shadowColor: C.navy,
+    shadowRadius: 6,
+    shadowOpacity: 0.04,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+
+  completeCard: {
+    borderColor: "#BDE4D0",
+    backgroundColor: "#FBFFFD",
+  },
+
+  cardAction: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 13,
+    gap: 12,
+  },
+
+  icon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.peach,
+  },
+
+  mint: {
+    backgroundColor: C.mint,
+  },
+
+  docTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    lineHeight: 21,
+    color: C.navy,
+  },
+
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 8,
+    rowGap: 4,
+    marginTop: 5,
+  },
+
+  caption: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: C.text,
+  },
+
+  required: {
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "700",
+    color: "#A43C10",
+  },
+
+  uploaded: {
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "700",
+    color: C.green,
+  },
+
+  remove: {
+    height: 46,
+    width: 44,
+    marginRight: 4,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  empty: {
+    padding: 24,
+    borderRadius: 20,
+    gap: 10,
+    alignItems: "center",
+    backgroundColor: C.mint,
+  },
+
+  tips: {
+    marginTop: 6,
+    backgroundColor: "#F5F7FB",
+    padding: 16,
+    borderRadius: 18,
+    gap: 8,
+  },
+
+  tipHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 4,
+  },
+
+  tipRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+
+  tip: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: "#475C74",
+  },
+
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: "#EDF0F4",
+    paddingTop: 12,
+  },
+
+  button: {
+    backgroundColor: C.orange,
+    borderRadius: 28,
+    minHeight: 54,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+
+  disabled: {
+    backgroundColor: "#E7EBF1",
+  },
+
+  buttonText: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: C.navy,
+    flexShrink: 1,
+  },
+
+});

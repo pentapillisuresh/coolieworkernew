@@ -1,114 +1,82 @@
 import { useState } from "react";
-import {View,Text,ScrollView,TouchableOpacity,Alert,Dimensions,ImageBackground,StatusBar,ActivityIndicator} from "react-native";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  StatusBar,
+  ActivityIndicator,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {ArrowLeft,ChevronRight,Edit2,CheckCircle,User,MapPin,Briefcase,CreditCard,FileText} from "lucide-react-native";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Edit2,
+  CheckCircle,
+  Clock,
+  User,
+  Briefcase,
+  CreditCard,
+  FileText,
+} from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import authService from "@/services/authService";
 import workerService from "@/services/workerService";
 import documentService from "@/services/documentService";
 
-const { width, height } = Dimensions.get("window");
 const C = {
-  navy: "#0D1B2A",
-  orange: "#FF6B35",
+  navy: "#102137",
+  orange: "#FF793F",
+  peach: "#FFF0E6",
   white: "#FFFFFF",
-  bg: "#F4F6FA",
-  text2: "#6B7280",
-  border: "#E5E7EB",
-  success: "#10B981",
+  text: "#586B82",
+  border: "#E1E8F0",
+  green: "#137050",
 };
 
 function Section({ title, icon: Icon, onEdit, children }) {
   return (
-    <View
-      style={{
-        backgroundColor: C.white,
-        borderRadius: 16,
-        padding: 14,
-        marginBottom: 12,
-        shadowColor: "#000",
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 2,
-      }}
-    >
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 10,
-          paddingBottom: 10,
-          borderBottomWidth: 1,
-          borderBottomColor: C.border,
-        }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              backgroundColor: "#FFF7F4",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon size={16} color={C.orange} />
-          </View>
-          <Text style={{ color: C.navy, fontSize: 14, fontWeight: "800" }}>
-            {title}
-          </Text>
+    <View style={styles.card}>
+      <View style={styles.sectionHeader}>
+        <View style={styles.icon}>
+          <Icon size={19} color="#A53F14" />
         </View>
+
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {title}
+        </Text>
+
         <TouchableOpacity
           onPress={onEdit}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 4,
-            backgroundColor: "#EFF6FF",
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            borderRadius: 16,
-          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${title}`}
+          activeOpacity={0.7}
+          style={styles.edit}
         >
-          <Edit2 size={12} color="#3B82F6" />
-          <Text style={{ color: "#3B82F6", fontSize: 11, fontWeight: "700" }}>
-            Edit
-          </Text>
+          <Edit2 size={14} color="#9D390C" />
+          <Text style={styles.editText}>Edit</Text>
         </TouchableOpacity>
       </View>
-      {children}
+      <View style={styles.fields}>{children}</View>
     </View>
   );
 }
 
+// Keep long addresses and large text readable on narrow screens.
 function Row({ label, value }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width < 360 || fontScale > 1.15 || String(value || "").length > 28;
+
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        marginBottom: 6,
-      }}
-    >
-      <Text
-        style={{ color: C.text2, fontSize: 12, fontWeight: "600", flex: 1 }}
-      >
+    <View accessible style={stacked ? styles.stack : styles.row}>
+      <Text style={[styles.label, !stacked && styles.labelColumn]}>
         {label}
       </Text>
-      <Text
-        style={{
-          color: C.navy,
-          fontSize: 12,
-          fontWeight: "700",
-          flex: 1.5,
-          textAlign: "right",
-        }}
-      >
+      <Text style={[styles.value, !stacked && styles.valueColumn]}>
         {value || "—"}
       </Text>
     </View>
@@ -142,7 +110,7 @@ export default function ReviewScreen() {
 
   const expLabel = EXPERIENCE_OPTIONS[experience] || "—";
   const docCount = Object.values(documents || {}).filter(Boolean).length;
-  
+
   // For construction supervisor
   const teamMembersList = isSupervisor ? teamMembers || [] : [];
 
@@ -151,17 +119,16 @@ export default function ReviewScreen() {
     setLoading(true);
 
     try {
-     const user=await authService.getStoredUser();
-     console.log("user::",user)
-     const worker=await authService.getStoredWorker();
-     console.log("worker::",worker)
-     const token=await authService.getStoredToken();
-     console.log("token::",token)
+      const user = await authService.getStoredUser();
 
-     setAuth(token, user, worker);
+      const worker = await authService.getStoredWorker();
+
+      const token = await authService.getStoredToken();
+
+      setAuth(token, user, worker);
       // Navigate to pending verification
       router.replace("/register/pending");
-      
+
     } catch (error) {
       console.error("Registration submission error:", error);
       Alert.alert(
@@ -178,328 +145,515 @@ export default function ReviewScreen() {
   const subcategoryNames = subcategory?.map(s => s.name).join(", ") || "—";
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.navy }}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
-      <ImageBackground
-        source={require("../../../assets/images/loginbg2.png")}
-        style={{
-          flex: 1,
-          width: width,
-          height: height,
-        }}
-        resizeMode="cover"
-      >
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(13, 27, 42, 0.6)',
-        }} />
+    <View
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
+      <StatusBar barStyle="dark-content" backgroundColor={C.white} />
 
-        <View
-          style={{
-            flex: 1,
-            paddingTop: insets.top + 20,
-            paddingHorizontal: 16,
-          }}
-        >
+      <View style={styles.page}>
+        {/* Registration navigation */}
+        <View style={styles.header}>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: "rgba(255,255,255,0.15)",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 12,
-              marginLeft: 2,
-            }}
+            style={styles.back}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <ArrowLeft size={20} color={C.white} strokeWidth={2} />
+            <ArrowLeft size={21} color={C.navy} />
           </TouchableOpacity>
 
-          <View style={{ marginBottom: 10, paddingHorizontal: 2 }}>
+          <Text style={styles.headerTitle}>Worker registration</Text>
+          <Text style={styles.step}>7 of 7</Text>
+        </View>
+
+        <View
+          style={styles.steps}
+          accessible
+          accessibilityLabel="Registration step 7 of 7"
+        >
+          {Array.from({ length: 7 }, (_, index) => (
             <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 2,
-              }}
-            >
-              <View
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: C.orange,
-                }}
-              />
-              <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "600" }}>
-                STEP 7 OF 7 — REVIEW
+              key={index}
+              style={[
+                styles.segment,
+                styles.filled,
+              ]}
+            />
+          ))}
+        </View>
+
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.heading}>
+
+            <Text style={styles.title}>Review your application</Text>
+            <Text style={styles.subtitle}>
+              Check your details and tap Edit to make changes.
+            </Text>
+          </View>
+
+          {/* Worker summary */}
+          <View style={styles.summary}>
+            <View style={styles.avatar}>
+              <Text style={styles.emoji} numberOfLines={1} adjustsFontSizeToFit>
+                {category?.emoji || "👷"}
               </Text>
             </View>
-            
-            <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
-              Review & Submit
-            </Text>
-            <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 2 }}>
-              Verify your details before submitting
-            </Text>
+
+            <View style={styles.flex}>
+              <Text style={styles.name}>
+                {details?.fullName || "Your Name"}
+              </Text>
+              <Text style={styles.profession}>
+                {category?.name} • {subcategoryNames}
+              </Text>
+              <View style={styles.status}>
+                <View style={styles.dot} />
+                <Text style={styles.statusText}>Ready for verification</Text>
+              </View>
+            </View>
           </View>
 
-          <View
-            style={{
-              height: 2,
-              backgroundColor: "rgba(255,255,255,0.1)",
-              borderRadius: 2,
-              marginBottom: 10,
-              marginHorizontal: 2,
-            }}
+          <Section
+            title="Personal Details"
+            icon={User}
+            onEdit={() => router.push("/register/details")}
           >
-            <View
-              style={{
-                height: 2,
-                width: "100%",
-                backgroundColor: C.orange,
-                borderRadius: 2,
-              }}
+            <Row label="Full Name" value={details?.fullName} />
+            <Row label="Date of Birth" value={details?.dob} />
+            <Row
+              label="Gender"
+              value={
+                details?.gender
+                  ? details.gender.charAt(0).toUpperCase() +
+                    details.gender.slice(1)
+                  : "—"
+              }
             />
-          </View>
+            <Row label="City" value={details?.city} />
+            <Row label="Address" value={details?.address} />
+            <Row label="Pincode" value={details?.pincode} />
+          </Section>
 
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: 'rgba(255,255,255,0.95)',
-              borderRadius: 20,
-              padding: 12,
-              shadowColor: "#000",
-              shadowOpacity: 0.15,
-              shadowRadius: 30,
-              shadowOffset: { width: 0, height: 10 },
-              elevation: 20,
-              marginBottom: 8,
-            }}
+          <Section
+            title="Work Profile"
+            icon={Briefcase}
+            onEdit={() => router.push("/register/subcategory")}
           >
-            <ScrollView 
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 10 }}
-            >
-              <View
-                style={{
-                  backgroundColor: C.orange,
-                  borderRadius: 16,
-                  padding: 14,
-                  marginBottom: 14,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 12,
-                }}
-              >
-                <View
-                  style={{
-                    width: 54,
-                    height: 54,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(255,255,255,0.2)',
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text style={{ fontSize: 28 }}>{category?.emoji || "👷"}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.white, fontSize: 16, fontWeight: "900" }}>
-                    {details?.fullName || "Your Name"}
-                  </Text>
-                  <Text
-                    style={{
-                      color: C.white,
-                      fontSize: 13,
-                      fontWeight: "700",
-                      marginTop: 1,
-                      opacity: 0.9,
-                    }}
-                  >
-                    {category?.name} • {subcategoryNames}
-                  </Text>
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 6,
-                      marginTop: 2,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: C.white,
-                      }}
-                    />
-                    <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11 }}>
-                      Ready for verification
-                    </Text>
-                  </View>
-                </View>
-              </View>
+            <Row label="Category" value={category?.name} />
+            <Row label="Subcategory" value={subcategoryNames} />
+            {isSupervisor && <Row label="Role" value="Supervisor" />}
+            {selectedSkills?.length > 0 && (
+              <Row
+                label="Skills"
+                value={selectedSkills.map((s) => s.name).join(", ")}
+              />
+            )}
+            {isSupervisor && teamMembersList.length > 0 && (
+              <Row
+                label="Team Members"
+                value={teamMembersList.map(m => m.name).join(", ")}
+              />
+            )}
+            <Row label="Experience" value={expLabel} />
+          </Section>
 
-              <Section
-                title="Personal Details"
-                icon={User}
-                onEdit={() => router.push("/register/details")}
-              >
-                <Row label="Full Name" value={details?.fullName} />
-                <Row label="Date of Birth" value={details?.dob} />
-                <Row
-                  label="Gender"
-                  value={
-                    details?.gender
-                      ? details.gender.charAt(0).toUpperCase() +
-                        details.gender.slice(1)
-                      : "—"
-                  }
-                />
-                <Row label="City" value={details?.city} />
-                <Row label="Address" value={details?.address} />
-                <Row label="Pincode" value={details?.pincode} />
-              </Section>
+          <Section
+            title="Documents"
+            icon={FileText}
+            onEdit={() => router.push("/register/documents")}
+          >
+            <Row
+              label="Documents Uploaded"
+              value={`${docCount} file${docCount !== 1 ? "s" : ""}`}
+            />
+            <View style={styles.pending}>
+              <Clock size={16} color="#925313" />
+              <Text style={styles.pendingText}>
+                Verification pending after submission.
+              </Text>
+            </View>
+          </Section>
 
-              <Section
-                title="Work Profile"
-                icon={Briefcase}
-                onEdit={() => router.push("/register/subcategory")}
-              >
-                <Row label="Category" value={category?.name} />
-                <Row label="Subcategory" value={subcategoryNames} />
-                {isSupervisor && <Row label="Role" value="Supervisor" />}
-                {selectedSkills?.length > 0 && (
-                  <Row
-                    label="Skills"
-                    value={selectedSkills.map((s) => s.name).join(", ")}
-                  />
-                )}
-                {isSupervisor && teamMembersList.length > 0 && (
-                  <Row
-                    label="Team Members"
-                    value={teamMembersList.map(m => m.name).join(", ")}
-                  />
-                )}
-                <Row label="Experience" value={expLabel} />
-              </Section>
+          <Section
+            title="Bank Details"
+            icon={CreditCard}
+            onEdit={() => router.push("/register/bank")}
+          >
+            <Row label="Account Name" value={bank?.accountHolderName} />
+            <Row label="Bank" value={bank?.bankName} />
+            <Row
+              label="Account No."
+              value={
+                bank?.accountNumber
+                  ? "••••" + bank.accountNumber.slice(-4)
+                  : "—"
+              }
+            />
+            <Row label="IFSC" value={bank?.ifscCode} />
+            {bank?.upiId && <Row label="UPI ID" value={bank.upiId} />}
+          </Section>
 
-              <Section
-                title="Documents"
-                icon={FileText}
-                onEdit={() => router.push("/register/documents")}
-              >
-                <Row
-                  label="Documents Uploaded"
-                  value={`${docCount} file${docCount !== 1 ? "s" : ""}`}
-                />
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                    marginTop: 4,
-                  }}
-                >
-                  <CheckCircle size={14} color={C.success} />
-                  <Text
-                    style={{ color: C.success, fontSize: 12, fontWeight: "600" }}
-                  >
-                    Verification pending after submission
-                  </Text>
-                </View>
-              </Section>
-
-              <Section
-                title="Bank Details"
-                icon={CreditCard}
-                onEdit={() => router.push("/register/bank")}
-              >
-                <Row label="Account Name" value={bank?.accountHolderName} />
-                <Row label="Bank" value={bank?.bankName} />
-                <Row
-                  label="Account No."
-                  value={
-                    bank?.accountNumber
-                      ? "••••" + bank.accountNumber.slice(-4)
-                      : "—"
-                  }
-                />
-                <Row label="IFSC" value={bank?.ifscCode} />
-                {bank?.upiId && <Row label="UPI ID" value={bank.upiId} />}
-              </Section>
-
-              <View
-                style={{
-                  backgroundColor: "#DCFCE7",
-                  padding: 12,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: "#86EFAC",
-                  flexDirection: "row",
-                  alignItems: "flex-start",
-                  gap: 8,
-                }}
-              >
-                <CheckCircle size={16} color={C.success} style={{ marginTop: 1 }} />
-                <Text
-                  style={{
-                    color: "#166534",
-                    fontSize: 12,
-                    lineHeight: 17,
-                    flex: 1,
-                    fontWeight: "600",
-                  }}
-                >
-                  By submitting, you confirm that all information is accurate and
-                  agree to Coolie's Worker Terms of Service.
-                </Text>
-              </View>
-            </ScrollView>
+          <View style={styles.terms}>
+            <CheckCircle size={18} color={C.green} />
+            <Text style={styles.termsText}>
+              By submitting, you confirm that all information is accurate and
+              agree to Coolie's Worker Terms of Service.
+            </Text>
           </View>
+        </ScrollView>
 
+        {/* Submit stays visible below the scrollable review. */}
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={submitting}
-            style={{
-              backgroundColor: submitting ? "#9CA3AF" : C.orange,
-              height: 48,
-              borderRadius: 12,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              shadowColor: C.orange,
-              shadowOpacity: submitting ? 0 : 0.3,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: submitting ? 0 : 6,
-              marginBottom: insets.bottom + 6,
-            }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Submit Application"
+            accessibilityState={{ disabled: submitting, busy: submitting }}
+            style={[
+              styles.button,
+              submitting && styles.disabled,
+            ]}
           >
             {submitting ? (
-              <ActivityIndicator color={C.white} size="small" />
+              <ActivityIndicator color={C.navy} />
             ) : (
               <>
-                <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
-                  Submit Application
-                </Text>
-                <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+                <Text style={styles.buttonText}>Submit Application</Text>
+                <ChevronRight size={20} color={C.navy} strokeWidth={2.5} />
               </>
             )}
           </TouchableOpacity>
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: C.white,
+  },
+
+  page: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+  },
+
+  flex: {
+    flex: 1,
+  },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+  },
+
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F3F5F8",
+  },
+
+  headerTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: C.navy,
+  },
+
+  step: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#9D390C",
+    backgroundColor: C.peach,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+
+  steps: {
+    flexDirection: "row",
+    gap: 5,
+    marginBottom: 4,
+  },
+
+  segment: {
+    height: 4,
+    flex: 1,
+    borderRadius: 3,
+    backgroundColor: "#E9EDF3",
+  },
+
+  filled: {
+    backgroundColor: C.orange,
+  },
+
+  content: {
+    paddingHorizontal: 1,
+    paddingBottom: 24,
+  },
+
+  heading: {
+    paddingVertical: 20,
+    gap: 6,
+  },
+
+  title: {
+    fontSize: 26,
+    fontWeight: "800",
+    letterSpacing: -0.6,
+    textAlign: "center",
+    color: C.navy,
+  },
+
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    color: C.text,
+  },
+
+  summary: {
+    backgroundColor: C.navy,
+    borderRadius: 22,
+    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: 18,
+  },
+
+  avatar: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: C.peach,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+
+  emoji: {
+    fontSize: 28,
+    textAlign: "center",
+  },
+
+  name: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: C.white,
+    letterSpacing: -0.3,
+  },
+
+  profession: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: "#DCE6F2",
+    marginTop: 4,
+  },
+
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 10,
+  },
+
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: C.orange,
+  },
+
+  statusText: {
+    color: "#FFCCA9",
+    fontWeight: "600",
+    fontSize: 12,
+    flexShrink: 1,
+  },
+
+  card: {
+    backgroundColor: C.white,
+    borderRadius: 21,
+    marginBottom: 14,
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: C.border,
+    shadowColor: C.navy,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    elevation: 1,
+  },
+
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EDF0F4",
+  },
+
+  icon: {
+    width: 37,
+    height: 37,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.peach,
+  },
+
+  sectionTitle: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "800",
+    color: C.navy,
+  },
+
+  edit: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    minWidth: 54,
+    gap: 5,
+  },
+
+  editText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#9D390C",
+  },
+
+  fields: {
+    paddingVertical: 9,
+  },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    paddingVertical: 7,
+  },
+
+  stack: {
+    gap: 4,
+    paddingVertical: 7,
+  },
+
+  label: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: C.text,
+  },
+
+  labelColumn: {
+    flex: 1,
+  },
+
+  value: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: C.navy,
+    fontWeight: "600",
+  },
+
+  valueColumn: {
+    flex: 1.5,
+    textAlign: "right",
+  },
+
+  pending: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#FFF5E8",
+    borderRadius: 12,
+    padding: 11,
+    marginTop: 6,
+    marginBottom: 5,
+  },
+
+  pendingText: {
+    flex: 1,
+    color: "#824716",
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: "500",
+  },
+
+  terms: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    backgroundColor: "#EDF8F3",
+    padding: 15,
+    borderRadius: 16,
+  },
+
+  termsText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 20,
+    color: "#245A46",
+  },
+
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: "#EDF0F4",
+    paddingTop: 12,
+  },
+
+  button: {
+    backgroundColor: C.orange,
+    borderRadius: 28,
+    minHeight: 54,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+
+  disabled: {
+    backgroundColor: "#E7EBF1",
+  },
+
+  buttonText: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: C.navy,
+    flexShrink: 1,
+  },
+
+});

@@ -1,5 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
-import {View,Text,TextInput,TouchableOpacity,Animated,Dimensions,ImageBackground,StatusBar,Alert} from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Animated,
+  ImageBackground,
+  StatusBar,
+  Alert,
+  Keyboard,
+  ScrollView,
+  Platform,
+  useWindowDimensions,
+} from "react-native";
 import { useRouter,useLocalSearchParams } from "expo-router";
 import { ArrowLeft, RefreshCw } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,7 +20,7 @@ import useAppStore from "@/store/useAppStore";
 import authService from "@/services/authService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const { width, height } = Dimensions.get("window");
+
 const C = {
   navy: "#0D1B2A",
   orange: "#FF6B35",
@@ -211,16 +224,109 @@ export default function OTPScreen() {
 
   const isOtpComplete = otp.join("").length === OTP_LEN;
 
+  // Layout only. Measure the part of the window still covered by the
+  // keyboard, including devices where Android resizes the app itself.
+  const { width } = useWindowDimensions();
+  const narrow = width - insets.left - insets.right < 390;
+  const root = useRef(null);
+  const scroll = useRef(null);
+  const cardY = useRef(0);
+  const digitsY = useRef(0);
+  const keyboardTop = useRef(null);
+  const measurement = useRef(0);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [overlap, setOverlap] = useState(0);
+  const [viewport, setViewport] = useState(0);
+  const [cardHeight, setCardHeight] = useState(0);
+
+  const measureOverlap = React.useCallback(() => {
+    const top = keyboardTop.current;
+    const version = ++measurement.current;
+
+    if (top === null) {
+      setOverlap(0);
+      return;
+    }
+
+    root.current?.measureInWindow((x, y, w, h) => {
+      if (version !== measurement.current) return;
+      setOverlap(Math.max(0, Math.round(y + h - top)));
+    });
+  }, []);
+
+  useEffect(() => {
+    const show = (event) => {
+      keyboardTop.current = event.endCoordinates.screenY;
+      setKeyboardOpen(true);
+      measureOverlap();
+    };
+
+    const hide = () => {
+      keyboardTop.current = null;
+      setKeyboardOpen(false);
+      measureOverlap();
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    };
+
+    const listeners = [
+      Keyboard.addListener("keyboardDidShow", show),
+      Keyboard.addListener("keyboardDidHide", hide),
+    ];
+
+    if (Platform.OS === "ios") {
+      listeners.push(
+        Keyboard.addListener("keyboardWillShow", show),
+        Keyboard.addListener("keyboardWillHide", hide)
+      );
+    }
+
+    const current = Keyboard.metrics?.();
+    if (current) show({ endCoordinates: current });
+
+    return () => {
+      measurement.current += 1;
+      listeners.forEach((listener) => listener.remove());
+    };
+  }, [measureOverlap]);
+
+  // Preserve the original spacing when the full card fits.
+  const topSpace = keyboardOpen ? 56 : 80;
+  const spareSpace = viewport - cardHeight - topSpace;
+  const bottomSpace = keyboardOpen
+    ? 12
+    : Math.max(insets.bottom + 12, Math.min(160, spareSpace));
+
+  const alignForm = React.useCallback(() => {
+    if (!keyboardOpen || !viewport || !cardHeight) return;
+
+    // Only scroll as far as needed. On very short screens keep the
+    // digits visible and let the user scroll to the remaining controls.
+    const end = cardY.current + cardHeight + 12 - viewport;
+    const limit = cardY.current + digitsY.current - 8;
+    const y = Math.max(0, Math.min(end, limit));
+    scroll.current?.scrollTo({ y, animated: false });
+  }, [keyboardOpen, viewport, cardHeight]);
+
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    const frame = requestAnimationFrame(alignForm);
+    return () => cancelAnimationFrame(frame);
+  }, [alignForm, keyboardOpen, overlap, width, errorMessage, verified]);
+
   return (
-    <View style={{ flex: 1, backgroundColor: C.navy }}>
+    <View
+      ref={root}
+      collapsable={false}
+      onLayout={measureOverlap}
+      style={{ flex: 1, backgroundColor: C.navy }}
+    >
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
         style={{
           flex: 1,
-          width: width,
-          height: height,
+          width: "100%",
         }}
         resizeMode="cover"
       >
@@ -233,39 +339,64 @@ export default function OTPScreen() {
           backgroundColor: 'rgba(13, 27, 42, 0.6)',
         }} />
 
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{
-            position: 'absolute',
-            top: insets.top + 20,
-            left: 20,
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: "rgba(255,255,255,0.15)",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 10,
-          }}
-        >
-          <ArrowLeft size={22} color={C.white} strokeWidth={2} />
-        </TouchableOpacity>
-
-        <View
+        <ScrollView
+          ref={scroll}
           style={{
             flex: 1,
-            justifyContent: 'flex-end',
-            paddingHorizontal: 24,
-            paddingBottom: 160,
+            marginTop: insets.top,
+            marginBottom: overlap,
+            marginLeft: insets.left,
+            marginRight: insets.right,
           }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: "flex-end",
+            paddingTop: topSpace,
+            paddingHorizontal: narrow ? 14 : 24,
+            paddingBottom: bottomSpace,
+          }}
+          onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
+          onContentSizeChange={alignForm}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustKeyboardInsets={false}
+          showsVerticalScrollIndicator={false}
         >
-          <View
+          <TouchableOpacity
+            onPress={() => router.back()}
             style={{
+              position: 'absolute',
+              top: keyboardOpen ? 6 : 20,
+              left: 20,
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: "rgba(255,255,255,0.15)",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 10,
+            }}
+          >
+            <ArrowLeft size={22} color={C.white} strokeWidth={2} />
+          </TouchableOpacity>
+  
+          <View
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+              cardY.current = y;
+              setCardHeight(height);
+              alignForm();
+            }}
+            style={{
+              width: "100%",
+              maxWidth: 540,
+              alignSelf: "center",
               backgroundColor: 'rgba(255,255,255,0.95)',
               borderRadius: 32,
-              paddingTop: 30,
-              paddingHorizontal: 24,
-              paddingBottom: 24,
+              paddingTop: keyboardOpen ? 18 : 30,
+              paddingHorizontal: narrow ? 14 : 24,
+              paddingBottom: keyboardOpen ? 16 : 24,
               shadowColor: "#000",
               shadowOpacity: 0.15,
               shadowRadius: 30,
@@ -344,7 +475,13 @@ export default function OTPScreen() {
 
             {/* OTP Input Boxes */}
             <View
+              onLayout={(event) => {
+                digitsY.current = event.nativeEvent.layout.y;
+                alignForm();
+              }}
               style={{
+                gap: narrow ? 5 : 8,
+                alignItems: "center",
                 flexDirection: "row",
                 justifyContent: "space-between",
                 marginBottom: 24,
@@ -362,8 +499,14 @@ export default function OTPScreen() {
                   selectTextOnFocus
                   editable={!verified && !isSubmitting}
                   style={{
-                    width: 50,
+                    flex: 1,
+                    minWidth: 0,
+                    maxWidth: 50,
                     height: 58,
+                    paddingHorizontal: 0,
+                    paddingVertical: 0,
+                    textAlignVertical: "center",
+                    includeFontPadding: false,
                     borderRadius: 14,
                     textAlign: "center",
                     fontSize: 24,
@@ -457,7 +600,7 @@ export default function OTPScreen() {
               )}
             </View>
           </View>
-        </View>
+        </ScrollView>
       </ImageBackground>
     </View>
   );

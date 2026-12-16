@@ -3,7 +3,7 @@
     "name": "coolie worker",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/coolilogo.png",
+    "icon": "./assets/images/logo10.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -18,7 +18,7 @@
         "UIUserInterfaceStyle": "Automatic"
       },
       "bundleIdentifier": "com.esoteric.coolieworker",
-      "googleServicesFile": "./GoogleService-Info.plist",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "blockedPermissions": [
@@ -27,7 +27,7 @@
         "android.permission.ACTIVITY_RECOGNITION"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/coolilogo.png",
+        "foregroundImage": "./assets/images/logo10.png",
         "backgroundColor": "#ffffff"
       },
       "permissions": [
@@ -44,11 +44,7 @@
         "android.permission.VIBRATE",
         "android.permission.RECEIVE_BOOT_COMPLETED"
       ],
-      // "config": {
-      //   "googleMaps": {
-      //     "apiKey": "process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY"
-      //   }
-      // },
+    
       "package": "com.esoteric.coolieworker",
       "googleServicesFile": "./google-services.json"
     },
@@ -62,7 +58,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/coolilogo.png",
+          "image": "./assets/images/logo10.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#0D1B2A"
@@ -101,9 +97,9 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/coolilogo.png",
-          "color": "#FF6B35",
-          // "sounds": ["./assets/sounds/notification.wav"]
+          "icon": "./assets/images/logo10.png",
+          "color": "#FF6B35"
+   
         }
       ],
       [
@@ -129,7 +125,7 @@
     ],
     "web": {
       "bundler": "metro",
-      "favicon": "./assets/images/coolilogo.png"
+      "favicon": "./assets/images/logo10.png"
     },
     "experiments": {
       "typedRoutes": true
@@ -138,8 +134,7 @@
       "router": {
         "origin": false
       },
-      // "apiUrl": "http://192.168.0.9:3000/api",
-      // "socketUrl": "ws://192.168.0.9:3000",
+     
       "apiUrl": "https://api.coolieglobal.com/api",
       "socketUrl": "ws://api.coolieglobal.com",
       "enableFirebase": true,

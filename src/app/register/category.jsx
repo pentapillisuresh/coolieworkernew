@@ -1,22 +1,38 @@
 import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, Dimensions, ImageBackground, StatusBar, FlatList, Image, ActivityIndicator, Alert } from "react-native";
+import {
+  View, Text, TouchableOpacity, StatusBar, FlatList, Image,
+  ActivityIndicator, Alert, StyleSheet, useWindowDimensions,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, ChevronRight, Info, Users } from "lucide-react-native";
+import { ArrowLeft, ChevronRight, Check, Briefcase } from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import categoryService from "@/services/categoryService";
 
-const { width, height } = Dimensions.get("window");
-const C = {
-  navy: "#0D1B2A",
-  orange: "#FF6B35",
-  white: "#FFFFFF",
-  bg: "#F4F6FA",
-  card: "#FFFFFF",
-  text2: "#6B7280",
-  border: "#E5E7EB",
-};
-const CARD_W = (width - 54) / 2;
+const navy = "#102137";
+const orange = "#FF793F";
+const circleBackground = "#FFF0E6";
+
+function SkillImage({ cat }) {
+  const [failed, setFailed] = useState(false);
+  const uri = typeof cat.image === "string" ? cat.image.trim() : cat.image?.uri;
+
+  if (uri && !failed) {
+    return (
+      <Image
+        source={{ uri }}
+        resizeMode="cover"
+        style={{ width: "100%", height: "100%" }}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  if (typeof cat.icon === "string" && /[\u2600-\u27BF\u{1F000}-\u{1FAFF}]/u.test(cat.icon)) {
+    return <Text style={{ fontSize: 28 }}>{cat.icon}</Text>;
+  }
+  return <Briefcase size={26} color={navy} />;
+}
 
 export default function CategorySelectionScreen() {
   const router = useRouter();
@@ -82,278 +98,159 @@ export default function CategorySelectionScreen() {
     );
   };
 
-  // Render category item
+  const { width } = useWindowDimensions();
+  const available = Math.min(width - insets.left - insets.right, 600);
+  const size = Math.min(76, Math.floor((available - 32) / 3) - 14);
+
   const renderCategoryItem = ({ item: cat }) => {
     const isSel = selected === cat.id;
+    const count = cat.Services?.length || 0;
+
     return (
       <TouchableOpacity
         onPress={() => !cat.isComingSoon && setSelected(cat.id)}
-        style={{
-          width: CARD_W,
-          backgroundColor: isSel ? C.orange : C.white,
-          borderRadius: 16,
-          paddingVertical: 10,
-          paddingHorizontal: 8,
-          borderWidth: isSel ? 0 : 1,
-          borderColor: C.border,
-          shadowColor: "#000",
-          shadowOpacity: isSel ? 0.2 : 0.04,
-          shadowRadius: isSel ? 10 : 4,
-          shadowOffset: { width: 0, height: isSel ? 4 : 2 },
-          elevation: isSel ? 6 : 2,
-          opacity: cat.isComingSoon ? 0.5 : 1,
-          marginBottom: 8,
-          alignItems: 'center',
-        }}
+        disabled={!!cat.isComingSoon}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: isSel, disabled: !!cat.isComingSoon }}
+        activeOpacity={0.75}
+        style={s.item}
       >
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: isSel ? 'rgba(255,255,255,0.2)' : "#F3F4F6",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: 4,
-          }}
-        >
-          <Image
-            source={{ uri: cat.image }}
-            style={{ width: 24, height: 24 }}
-            resizeMode="contain"
-          />
+        <View style={{ width: size, height: size }}>
+          <View style={[s.circle, { borderRadius: size / 2 }]}>
+            <SkillImage key={cat.image?.uri || cat.image || cat.id} cat={cat} />
+          </View>
+          {isSel && <View pointerEvents="none" style={[s.selected, { borderRadius: size / 2 }]} />}
+          {isSel && (
+            <View style={s.check}>
+              <Check size={14} color={navy} strokeWidth={3} />
+            </View>
+          )}
         </View>
-        <Text
-          style={{
-            color: isSel ? C.white : C.navy,
-            fontSize: 11,
-            fontWeight: "700",
-            marginBottom: 1,
-            textAlign: 'center',
-          }}
-        >
-          {cat.name}
+        <Text style={[s.name, isSel && s.activeName]}>{cat.name}</Text>
+        <Text style={s.count}>
+          {cat.isComingSoon ? "Coming soon" : count + (count === 1 ? " service" : " services")}
         </Text>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 3,
-          }}
-        >
-          <Users size={8} color={isSel ? "rgba(255,255,255,0.7)" : C.text2} />
-          <Text
-            style={{
-              color: isSel ? "rgba(255,255,255,0.7)" : C.text2,
-              fontSize: 8,
-              fontWeight: "500",
-            }}
-          >
-            {cat.Services?.length || 0} services
-          </Text>
-        </View>
       </TouchableOpacity>
     );
   };
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.navy, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={C.orange} />
-        <Text style={{ color: C.white, marginTop: 16 }}>Loading categories...</Text>
+      <View style={s.loading}>
+        <ActivityIndicator size="large" color={orange} />
+        <Text style={s.note}>Loading categories...</Text>
       </View>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.navy }}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-
-      {/* Full Screen Background Image */}
-      <ImageBackground
-        source={require("../../../assets/images/loginbg2.png")}
-        style={{
-          flex: 1,
-          width: width,
-          height: height,
-        }}
-        resizeMode="cover"
-      >
-        {/* Dark Overlay */}
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(13, 27, 42, 0.6)',
-        }} />
-
-        {/* Content Container */}
-        <View
-          style={{
-            flex: 1,
-            paddingTop: insets.top + 20,
-            paddingHorizontal: 12,
-          }}
-        >
-          {/* Back Button */}
+    <View style={{
+      flex: 1, backgroundColor: "#FFFFFF", paddingTop: insets.top,
+      paddingLeft: insets.left, paddingRight: insets.right,
+    }}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <View style={[s.page, { width: available }]}>
+        <View style={s.bar}>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: "rgba(255,255,255,0.15)",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 10,
-              marginLeft: 2,
-            }}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+            style={s.back}
           >
-            <ArrowLeft size={20} color={C.white} strokeWidth={2} />
+            <ArrowLeft size={21} color={navy} />
           </TouchableOpacity>
+          <Text style={s.label}>Worker registration</Text>
+          <Text style={s.step}>1 of 7</Text>
+        </View>
 
-          {/* Header Text */}
-          <View style={{ marginBottom: 8, paddingHorizontal: 2 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                marginBottom: 2,
-              }}
-            >
-              <View
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: C.orange,
-                }}
-              />
-              <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "600" }}>
-                STEP 1 OF 7 — CATEGORY
-              </Text>
+        <View style={s.track}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <View key={i} style={[s.segment, i === 0 && { backgroundColor: orange }]} />
+          ))}
+        </View>
+
+        <FlatList
+          style={{ flex: 1 }}
+          data={categories}
+          extraData={selected}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderCategoryItem}
+          numColumns={3}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          ListHeaderComponent={
+            <View style={s.header}>
+              <Text style={s.title}>Choose your skill category</Text>
+              <Text style={s.note}>Select the work you do most often.</Text>
             </View>
-            <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
-              What's your
-            </Text>
-            <Text style={{ color: C.orange, fontSize: 20, fontWeight: "900" }}>
-              skill category?
-            </Text>
-            <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 2 }}>
-              Select your primary area of expertise
-            </Text>
-          </View>
+          }
+          ListEmptyComponent={<Text style={s.note}>No categories available.</Text>}
+          ListFooterComponent={categories.length ? (
+            <Text style={s.note}>More categories coming soon!</Text>
+          ) : null}
+        />
 
-          {/* Progress Bar */}
-          <View
-            style={{
-              height: 2,
-              backgroundColor: "rgba(255,255,255,0.1)",
-              borderRadius: 2,
-              marginBottom: 8,
-              marginHorizontal: 2,
-            }}
-          >
-            <View
-              style={{
-                height: 2,
-                width: "14%",
-                backgroundColor: C.orange,
-                borderRadius: 2,
-              }}
-            />
-          </View>
-
-          {/* Categories Card */}
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: 'rgba(255,255,255,0.95)',
-              borderRadius: 20,
-              padding: 8,
-              shadowColor: "#000",
-              shadowOpacity: 0.15,
-              shadowRadius: 30,
-              shadowOffset: { width: 0, height: 10 },
-              elevation: 20,
-              marginBottom: 8,
-            }}
-          >
-            <FlatList
-              data={categories}
-              renderItem={renderCategoryItem}
-              keyExtractor={(item) => item.id.toString()}
-              numColumns={2}
-              columnWrapperStyle={{
-                justifyContent: 'space-between',
-                gap: 6,
-              }}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{
-                paddingBottom: 6,
-              }}
-              ListFooterComponent={
-                <View
-                  style={{
-                    backgroundColor: "#EFF6FF",
-                    padding: 6,
-                    borderRadius: 10,
-                    marginTop: 4,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                    width: '100%',
-                  }}
-                >
-                  <Info size={12} color="#3B82F6" />
-                  <Text
-                    style={{
-                      color: "#1E40AF",
-                      fontSize: 10,
-                      flex: 1,
-                      lineHeight: 14,
-                    }}
-                  >
-                    More categories coming soon!
-                  </Text>
-                </View>
-              }
-            />
-          </View>
-
-          {/* Continue Button */}
+        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <TouchableOpacity
             onPress={handleNext}
             disabled={!selected}
-            style={{
-              backgroundColor: selected ? C.orange : "#D1D5DB",
-              height: 46,
-              borderRadius: 12,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              shadowColor: C.orange,
-              shadowOpacity: selected ? 0.3 : 0,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: selected ? 6 : 0,
-              marginBottom: insets.bottom + 6,
-              opacity: selected ? 1 : 0.6,
-            }}
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            style={[s.button, !selected && { backgroundColor: "#E7EBF1" }]}
           >
-            <View>
-              <Text style={{ color: C.white, fontSize: 14, fontWeight: "700" }}>
-                Continue
-              </Text>
-              <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
-            </View>
+            <Text style={s.buttonText}>Continue</Text>
+            <ChevronRight size={20} color={navy} />
           </TouchableOpacity>
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  page: { flex: 1, alignSelf: "center", paddingHorizontal: 16 },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, backgroundColor: "white" },
+  bar: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  back: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: "#F3F5F8",
+    alignItems: "center", justifyContent: "center",
+  },
+  label: { flex: 1, fontSize: 15, fontWeight: "700", color: navy },
+  step: {
+    color: "#9D390C", backgroundColor: "#FFF0E6", borderRadius: 16,
+    paddingHorizontal: 12, paddingVertical: 6, fontWeight: "700", fontSize: 13,
+  },
+  track: { flexDirection: "row", gap: 5, marginBottom: 6 },
+  segment: { flex: 1, height: 4, backgroundColor: "#E9EDF3", borderRadius: 3 },
+  header: { paddingTop: 18, paddingBottom: 26, gap: 7 },
+  title: { fontSize: 24, fontWeight: "800", letterSpacing: -0.6, color: navy, textAlign: "center" },
+  note: { fontSize: 14, lineHeight: 20, color: "#637085", textAlign: "center" },
+  item: { width: "33.3333%", alignItems: "center", paddingHorizontal: 3, marginBottom: 22 },
+  circle: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: circleBackground,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selected: {
+    ...StyleSheet.absoluteFillObject,
+    borderWidth: 2.5,
+    borderColor: orange,
+  },
+  check: {
+    position: "absolute", right: -2, bottom: -2, width: 24, height: 24,
+    borderRadius: 12, borderWidth: 2, borderColor: "white", backgroundColor: orange,
+    alignItems: "center", justifyContent: "center",
+  },
+  name: { marginTop: 8, fontSize: 14, fontWeight: "700", textAlign: "center", color: navy },
+  activeName: { color: "#A73B0A" },
+  count: { marginTop: 3, fontSize: 12, color: "#637085", textAlign: "center" },
+  footer: { borderTopWidth: 1, borderTopColor: "#EDF0F4", paddingTop: 12 },
+  button: {
+    backgroundColor: orange, borderRadius: 28, minHeight: 54, paddingVertical: 12,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+  },
+  buttonText: { color: navy, fontSize: 16, fontWeight: "800" },
+});

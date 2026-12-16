@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Dimensions, Modal,
-  TextInput, Alert, StatusBar, RefreshControl, ActivityIndicator } from "react-native";
+  Keyboard, Platform, TextInput, Alert, StatusBar, RefreshControl, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrendingUp, ArrowDownLeft, ArrowUpRight, Download, X, IndianRupee,
   Wallet, Briefcase, Clock } from "lucide-react-native";
@@ -17,6 +17,144 @@ const C = {
 const TABS = ["Today", "Weekly", "Monthly"];
 // Tabs → periods key on the new backend payload
 const TAB_TO_PERIOD = { Today: "day", Weekly: "week", Monthly: "month" };
+
+// The modal has its own native window. Measure its visible bounds so a
+// resize already performed by Android is not applied a second time.
+function WithdrawalSheet({ children, insets }) {
+  const root = useRef(null);
+  const scroll = useRef(null);
+  const fields = useRef({ amount: 0, upiId: 0 });
+  const active = useRef("amount");
+  const viewport = useRef(0);
+  const contentHeight = useRef(0);
+  const keyboardTop = useRef(null);
+  const measurement = useRef(0);
+  const [overlap, setOverlap] = useState(0);
+  const [open, setOpen] = useState(false);
+
+  // Show the button and shortcuts when they fit. In landscape, keep
+  // the focused field visible first and allow scrolling to the button.
+  const align = useCallback(() => {
+    if (!scroll.current || !viewport.current || !contentHeight.current) return;
+    const maxScroll = Math.max(0, contentHeight.current - viewport.current);
+    const fieldLimit = Math.max(0, fields.current[active.current] - 8);
+    const y = open || keyboardTop.current !== null
+      ? Math.min(maxScroll, fieldLimit)
+      : 0;
+    scroll.current.scrollTo({ y, animated: false });
+  }, [open]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(align);
+    return () => cancelAnimationFrame(frame);
+  }, [align, overlap]);
+
+  const measure = useCallback(() => {
+    const top = keyboardTop.current;
+    const request = ++measurement.current;
+
+    if (top === null) {
+      setOverlap(0);
+      return;
+    }
+
+    root.current?.measureInWindow((x, y, width, height) => {
+      if (request !== measurement.current) return;
+      setOverlap(Math.max(0, Math.round(y + height - top)));
+    });
+  }, []);
+
+  useEffect(() => {
+    const show = (event) => {
+      keyboardTop.current = event.endCoordinates.screenY;
+      setOpen(true);
+      measure();
+    };
+
+    const hide = () => {
+      keyboardTop.current = null;
+      setOpen(false);
+      measure();
+    };
+
+    const subscriptions = [
+      Keyboard.addListener("keyboardDidShow", show),
+      Keyboard.addListener("keyboardDidHide", hide),
+    ];
+
+    if (Platform.OS === "ios") {
+      subscriptions.push(
+        Keyboard.addListener("keyboardWillShow", show),
+        Keyboard.addListener("keyboardWillHide", hide)
+      );
+    }
+
+    const current = Keyboard.metrics?.();
+    if (current) show({ endCoordinates: current });
+
+    return () => {
+      measurement.current += 1;
+      subscriptions.forEach((listener) => listener.remove());
+    };
+  }, [measure]);
+
+  return (
+    <View
+      ref={root}
+      collapsable={false}
+      onLayout={measure}
+      style={{
+        flex: 1,
+        justifyContent: "flex-end",
+        backgroundColor: "rgba(0,0,0,0.5)",
+        paddingTop: insets.top + 8,
+        paddingBottom: overlap,
+      }}
+    >
+      <ScrollView
+        ref={scroll}
+        onLayout={(event) => {
+          viewport.current = event.nativeEvent.layout.height;
+          align();
+        }}
+        onContentSizeChange={(width, height) => {
+          contentHeight.current = height;
+          align();
+        }}
+        style={{
+          flexGrow: 0,
+          flexShrink: 1,
+          backgroundColor: C.white,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          overflow: "hidden",
+        }}
+        contentContainerStyle={{
+          paddingTop: open ? 16 : 24,
+          paddingLeft: insets.left + 24,
+          paddingRight: insets.right + 24,
+          paddingBottom: open ? 14 : insets.bottom + 24,
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="none"
+        automaticallyAdjustKeyboardInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        bounces={false}
+      >
+        {children({
+          measureField: (name, event) => {
+            fields.current[name] = event.nativeEvent.layout.y;
+            if (active.current === name) align();
+          },
+          focusField: (name) => {
+            active.current = name;
+            align();
+          },
+        })}
+      </ScrollView>
+    </View>
+  );
+}
 
 export default function EarningsScreen() {
   const insets = useSafeAreaInsets();
@@ -338,89 +476,96 @@ export default function EarningsScreen() {
         {/* ── Withdraw modal ────────────────────────────────────── */}
         <Modal visible={withdrawModal} transparent animationType="slide"
           onRequestClose={() => setWithdrawModal(false)}>
-          <View style={{ flex: 1, justifyContent: "flex-end",
-            backgroundColor: "rgba(0,0,0,0.5)" }}>
-            <View style={{ backgroundColor: C.white,
-              borderTopLeftRadius: 28, borderTopRightRadius: 28,
-              padding: 24, paddingBottom: insets.bottom + 24 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between",
-                alignItems: "center", marginBottom: 16 }}>
-                <Text style={{ color: C.dark, fontSize: 18, fontWeight: "900" }}>
-                  Withdraw Funds
-                </Text>
-                <TouchableOpacity onPress={() => setWithdrawModal(false)}
-                  style={{ width: 36, height: 36, borderRadius: 18,
-                    backgroundColor: "#F4F6FA",
-                    alignItems: "center", justifyContent: "center" }}>
-                  <X size={18} color={C.dark} />
-                </TouchableOpacity>
-              </View>
+          {withdrawModal && (
+            <WithdrawalSheet insets={insets}>
+              {({ measureField, focusField }) => (
+                <>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between",
+                    alignItems: "center", marginBottom: 16 }}>
+                    <Text style={{ color: C.dark, fontSize: 18, fontWeight: "900" }}>
+                      Withdraw Funds
+                    </Text>
+                    <TouchableOpacity onPress={() => setWithdrawModal(false)}
+                      style={{ width: 36, height: 36, borderRadius: 18,
+                        backgroundColor: "#F4F6FA",
+                        alignItems: "center", justifyContent: "center" }}>
+                      <X size={18} color={C.dark} />
+                    </TouchableOpacity>
+                  </View>
 
-              <Text style={{ color: C.text2, fontSize: 13, marginBottom: 4 }}>
-                Available:{" "}
-                <Text style={{ color: C.dark, fontWeight: "800" }}>
-                  ₹{(summary.balanceWallet || 0).toLocaleString("en-IN")}
-                </Text>
-              </Text>
+                  <Text style={{ color: C.text2, fontSize: 13, marginBottom: 4 }}>
+                    Available:{" "}
+                    <Text style={{ color: C.dark, fontWeight: "800" }}>
+                      ₹{(summary.balanceWallet || 0).toLocaleString("en-IN")}
+                    </Text>
+                  </Text>
 
-              <View style={{ flexDirection: "row", alignItems: "center",
-                backgroundColor: "#F4F6FA", borderRadius: 12, height: 50,
-                borderWidth: 2, borderColor: C.orange,
-                paddingHorizontal: 14, gap: 8, marginBottom: 12 }}>
-                <Text style={{ color: C.dark, fontSize: 16, fontWeight: "700" }}>₹</Text>
-                <TextInput
-                  placeholder="Enter amount"
-                  value={amount}
-                  onChangeText={setAmount}
-                  keyboardType="number-pad"
-                  style={{ flex: 1, fontSize: 18, fontWeight: "800", color: C.dark }}
-                  placeholderTextColor="#B0B7C3"
-                />
-              </View>
+                  <View
+                    onLayout={event => measureField("amount", event)}
+                    style={{ flexDirection: "row", alignItems: "center",
+                    backgroundColor: "#F4F6FA", borderRadius: 12, height: 50,
+                    borderWidth: 2, borderColor: C.orange,
+                    paddingHorizontal: 14, gap: 8, marginBottom: 12 }}>
+                    <Text style={{ color: C.dark, fontSize: 16, fontWeight: "700" }}>₹</Text>
+                    <TextInput
+                      placeholder="Enter amount"
+                      value={amount}
+                      onFocus={() => focusField("amount")}
+                      onChangeText={setAmount}
+                      keyboardType="number-pad"
+                      style={{ flex: 1, fontSize: 18, fontWeight: "800", color: C.dark }}
+                      placeholderTextColor="#B0B7C3"
+                    />
+                  </View>
 
-              <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
-                {[500, 1000, 2000].map((a) => (
-                  <TouchableOpacity key={a} onPress={() => setAmount(String(a))}
-                    style={{ flex: 1, paddingVertical: 8, borderRadius: 10,
-                      borderWidth: 2,
-                      borderColor: amount === String(a) ? C.orange : C.border,
-                      backgroundColor: amount === String(a) ? "#FFF7F4" : C.white,
-                      alignItems: "center" }}>
-                    <Text style={{ color: amount === String(a) ? C.orange : C.dark,
-                      fontSize: 13, fontWeight: "700" }}>₹{a}</Text>
+                  <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+                    {[500, 1000, 2000].map((a) => (
+                      <TouchableOpacity key={a} onPress={() => setAmount(String(a))}
+                        style={{ flex: 1, paddingVertical: 8, borderRadius: 10,
+                          borderWidth: 2,
+                          borderColor: amount === String(a) ? C.orange : C.border,
+                          backgroundColor: amount === String(a) ? "#FFF7F4" : C.white,
+                          alignItems: "center" }}>
+                        <Text style={{ color: amount === String(a) ? C.orange : C.dark,
+                          fontSize: 13, fontWeight: "700" }}>₹{a}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <View
+                    onLayout={event => measureField("upiId", event)}
+                    style={{ flexDirection: "row", alignItems: "center",
+                    backgroundColor: "#F4F6FA", borderRadius: 12, height: 50,
+                    borderWidth: 2, borderColor: C.orange,
+                    paddingHorizontal: 14, gap: 8, marginBottom: 16 }}>
+                    <TextInput
+                      placeholder="UPI ID (name@bank)"
+                      value={upiId}
+                      onFocus={() => focusField("upiId")}
+                      onChangeText={setUpiId}
+                      autoCapitalize="none"
+                      style={{ flex: 1, fontSize: 15, fontWeight: "700", color: C.dark }}
+                      placeholderTextColor="#B0B7C3"
+                    />
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={handleWithdraw}
+                    disabled={isSubmitting}
+                    style={{ backgroundColor: C.orange, height: 48, borderRadius: 14,
+                      alignItems: "center", justifyContent: "center",
+                      opacity: isSubmitting ? 0.7 : 1 }}
+                  >
+                    {isSubmitting
+                      ? <ActivityIndicator color={C.white} />
+                      : <Text style={{ color: C.white, fontSize: 15, fontWeight: "800" }}>
+                          Confirm Withdrawal
+                        </Text>}
                   </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center",
-                backgroundColor: "#F4F6FA", borderRadius: 12, height: 50,
-                borderWidth: 2, borderColor: C.orange,
-                paddingHorizontal: 14, gap: 8, marginBottom: 16 }}>
-                <TextInput
-                  placeholder="UPI ID (name@bank)"
-                  value={upiId}
-                  onChangeText={setUpiId}
-                  autoCapitalize="none"
-                  style={{ flex: 1, fontSize: 15, fontWeight: "700", color: C.dark }}
-                  placeholderTextColor="#B0B7C3"
-                />
-              </View>
-
-              <TouchableOpacity
-                onPress={handleWithdraw}
-                disabled={isSubmitting}
-                style={{ backgroundColor: C.orange, height: 48, borderRadius: 14,
-                  alignItems: "center", justifyContent: "center",
-                  opacity: isSubmitting ? 0.7 : 1 }}
-              >
-                {isSubmitting
-                  ? <ActivityIndicator color={C.white} />
-                  : <Text style={{ color: C.white, fontSize: 15, fontWeight: "800" }}>
-                      Confirm Withdrawal
-                    </Text>}
-              </TouchableOpacity>
-            </View>
-          </View>
+                </>
+              )}
+            </WithdrawalSheet>
+          )}
         </Modal>
 
         {/* ── Withdrawal history modal ──────────────────────────── */}

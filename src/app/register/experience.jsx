@@ -4,24 +4,36 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
-  ImageBackground,
+  StyleSheet,
+  useWindowDimensions,
   StatusBar,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, ChevronRight, Star, TrendingUp, Award, Rocket, Crown, Zap } from "lucide-react-native";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Sprout,
+  TrendingUp,
+  Award,
+  Trophy,
+  Crown,
+  Check,
+  Info,
+  Briefcase,
+} from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 import workerService from "../../services/workerService";
 
-const { width, height } = Dimensions.get("window");
 const C = {
-  navy: "#0D1B2A",
-  orange: "#FF6B35",
+  ink: "#29231F",
+  paper: "#FCF9F4",
   white: "#FFFFFF",
-  bg: "#F4F6FA",
-  text2: "#6B7280",
-  border: "#E5E7EB",
+  muted: "#70645B",
+  line: "#E9E0D5",
+  orange: "#FF793F",
+  peach: "rgba(255, 121, 63, 0.12)",
+  tint: "rgba(255, 121, 63, 0.08)",
 };
 
 const EXPERIENCE_OPTIONS = [
@@ -69,13 +81,14 @@ const EXPERIENCE_OPTIONS = [
   },
 ];
 
+// Keep display icons independent of the stored experience values.
 const iconMap = {
-  "🌱": Star,
-  "⭐": TrendingUp,
-  "⭐⭐": Award,
-  "🏆": Rocket,
-  "🏆🏆": Rocket,
-  "👑": Crown,
+  fresher: Sprout,
+  "1_3": TrendingUp,
+  "3_5": Briefcase,
+  "5_7": Award,
+  "7_10": Trophy,
+  "10_plus": Crown,
 };
 
 export default function ExperienceScreen() {
@@ -97,262 +110,397 @@ export default function ExperienceScreen() {
     router.push("/register/bank");
   };
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.navy }}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
-      <ImageBackground
-        source={require("../../../assets/images/loginbg2.png")}
-        style={{
-          flex: 1,
-          width: width,
-          height: height,
-        }}
-        resizeMode="cover"
-      >
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(13, 27, 42, 0.6)',
-        }} />
+  // Layout only. Keep the original option IDs and years above.
+  const { width, height, fontScale } = useWindowDimensions();
+  const pageWidth = Math.min(width - insets.left - insets.right, 620);
+  const singleColumn = pageWidth < 310 || fontScale > 1.25;
+  const compact = height < 740;
+  const gap = 12;
+  const itemWidth = singleColumn
+    ? pageWidth - 36
+    : Math.floor((pageWidth - 36 - gap) / 2);
 
-        <View
-          style={{
-            flex: 1,
-            paddingTop: insets.top + 20,
-            paddingHorizontal: 16,
-          }}
-        >
+  return (
+    <View
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
+      <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
+
+      <View style={styles.page}>
+        {/* Registration navigation */}
+        <View style={styles.header}>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: "rgba(255,255,255,0.15)",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 12,
-              marginLeft: 2,
-            }}
+            style={styles.back}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <ArrowLeft size={20} color={C.white} strokeWidth={2} />
+            <ArrowLeft size={21} color={C.ink} />
           </TouchableOpacity>
 
-          <View style={{ marginBottom: 10, paddingHorizontal: 2 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 2,
-              }}
-            >
-              <View
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: C.orange,
-                }}
-              />
-              <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontWeight: "600" }}>
-                STEP 5 OF 7 — EXPERIENCE
-              </Text>
-            </View>
-            
-            <Text style={{ color: C.white, fontSize: 20, fontWeight: "900" }}>
-              Your Experience
-            </Text>
-            <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, marginTop: 2 }}>
-              Help customers understand your skill level
-            </Text>
-          </View>
+          <Text style={styles.headerTitle}>Worker registration</Text>
+          <Text style={styles.step}>5 of 7</Text>
+        </View>
 
-          <View
-            style={{
-              height: 2,
-              backgroundColor: "rgba(255,255,255,0.1)",
-              borderRadius: 2,
-              marginBottom: 10,
-              marginHorizontal: 2,
-            }}
-          >
+        <View
+          style={styles.steps}
+          accessible
+          accessibilityLabel="Registration step 5 of 7"
+        >
+          {Array.from({ length: 7 }, (_, index) => (
             <View
-              style={{
-                height: 2,
-                width: "71%",
-                backgroundColor: C.orange,
-                borderRadius: 2,
-              }}
+              key={index}
+              style={[
+                styles.segment,
+                index < 5 && styles.filled,
+              ]}
             />
-          </View>
+          ))}
+        </View>
 
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: 'rgba(255,255,255,0.95)',
-              borderRadius: 20,
-              padding: 12,
-              shadowColor: "#000",
-              shadowOpacity: 0.15,
-              shadowRadius: 30,
-              shadowOffset: { width: 0, height: 10 },
-              elevation: 20,
-              marginBottom: 8,
-            }}
-          >
-            <Text
-              style={{
-                color: C.navy,
-                fontSize: 14,
-                fontWeight: "700",
-                marginBottom: 12,
-              }}
-            >
-              How long have you been working in this field?
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.heading, compact && styles.shortHeading]}>
+            <Text style={styles.title}>Work experience</Text>
+            <Text style={styles.subtitle}>
+              Choose the range that best fits your experience.
             </Text>
-
-            <ScrollView 
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 10 }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  justifyContent: "space-between",
-                }}
-              >
-                {EXPERIENCE_OPTIONS.map((opt) => {
-                  const isSel = selected === opt.id;
-                  const IconComponent = iconMap[opt.icon] || Star;
-                  return (
-                    <TouchableOpacity
-                      key={opt.id}
-                      onPress={() => setSelected(opt.id)}
-                      style={{
-                        width: (width - 60) / 3,
-                        backgroundColor: isSel ? C.orange : C.white,
-                        borderRadius: 14,
-                        paddingVertical: 14,
-                        paddingHorizontal: 8,
-                        marginBottom: 10,
-                        borderWidth: isSel ? 0 : 1,
-                        borderColor: C.border,
-                        alignItems: "center",
-                        shadowColor: "#000",
-                        shadowOpacity: isSel ? 0.15 : 0.04,
-                        shadowRadius: isSel ? 10 : 4,
-                        shadowOffset: { width: 0, height: isSel ? 6 : 2 },
-                        elevation: isSel ? 8 : 2,
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 22,
-                          backgroundColor: isSel ? 'rgba(255,255,255,0.2)' : "#F4F6FA",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          marginBottom: 6,
-                        }}
-                      >
-                        <Text style={{ fontSize: 24 }}>{opt.icon}</Text>
-                      </View>
-                      <Text
-                        style={{
-                          color: isSel ? C.white : C.navy,
-                          fontSize: 12,
-                          fontWeight: "700",
-                          textAlign: "center",
-                          marginBottom: 2,
-                        }}
-                      >
-                        {opt.label}
-                      </Text>
-                      <Text
-                        style={{
-                          color: isSel ? 'rgba(255,255,255,0.7)' : C.text2,
-                          fontSize: 9,
-                          textAlign: "center",
-                          fontWeight: "500",
-                        }}
-                      >
-                        {opt.description}
-                      </Text>
-                      {isSel && (
-                        <View
-                          style={{
-                            position: "absolute",
-                            top: 4,
-                            right: 4,
-                            width: 16,
-                            height: 16,
-                            borderRadius: 8,
-                            backgroundColor: C.white,
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <ChevronRight size={10} color={C.orange} strokeWidth={3} />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <View
-                style={{
-                  backgroundColor: "#EFF6FF",
-                  padding: 12,
-                  borderRadius: 12,
-                  marginTop: 6,
-                  borderWidth: 1,
-                  borderColor: "#BFDBFE",
-                }}
-              >
-                <Text style={{ color: "#1E40AF", fontSize: 12, lineHeight: 18 }}>
-                  💡 <Text style={{ fontWeight: "700" }}>Tip:</Text> Workers with 3+
-                  years experience get priority job assignments and higher pay
-                  rates!
-                </Text>
-              </View>
-            </ScrollView>
           </View>
 
+          {/* Single selection, with room for larger system text. */}
+          <View style={styles.grid}>
+            {EXPERIENCE_OPTIONS.map((opt) => {
+              const isSel = selected === opt.id;
+              const IconComponent = iconMap[opt.id] || Briefcase;
+
+              return (
+                <TouchableOpacity
+                  key={opt.id}
+                  onPress={() => setSelected(opt.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSel }}
+                  accessibilityLabel={opt.label + ", " + opt.description}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.option,
+                    { width: itemWidth },
+                    compact && styles.shortOption,
+                    isSel && styles.selected,
+                  ]}
+                >
+                  <View style={styles.optionHeader}>
+                    <View style={[styles.circle, isSel && styles.filled]}>
+                      <IconComponent
+                        size={23}
+                        strokeWidth={1.9}
+                        color={isSel ? C.ink : C.orange}
+                      />
+                    </View>
+                    <View style={[styles.radio, isSel && styles.checked]}>
+                      {isSel && (
+                        <Check size={14} strokeWidth={3} color={C.ink} />
+                      )}
+                    </View>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.optionLabel,
+                      isSel && styles.activeText,
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+
+                  <Text style={styles.description}>
+                    {opt.description}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Existing worker guidance */}
+          <View style={styles.tip}>
+            <View style={styles.tipHeading}>
+              <Info size={17} color={C.orange} />
+              <Text style={styles.tipTitle}>Experience tip</Text>
+            </View>
+            <Text style={styles.tipText}>
+              Workers with 3+ years of experience get priority job assignments and higher pay rates.
+            </Text>
+          </View>
+        </ScrollView>
+
+        {/* Bank details navigation */}
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
           <TouchableOpacity
             onPress={handleNext}
             disabled={!selected}
-            style={{
-              backgroundColor: selected ? C.orange : "#D1D5DB",
-              height: 48,
-              borderRadius: 12,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              shadowColor: C.orange,
-              shadowOpacity: selected ? 0.3 : 0,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: selected ? 6 : 0,
-              marginBottom: insets.bottom + 6,
-              opacity: selected ? 1 : 0.6,
-            }}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !selected }}
+            activeOpacity={0.85}
+            style={[
+              styles.button,
+              !selected && styles.disabled,
+            ]}
           >
-            <Text style={{ color: C.white, fontSize: 15, fontWeight: "700" }}>
+            <Text style={[styles.buttonText, !selected && styles.muted]}>
               Next: Bank Details
             </Text>
-            <ChevronRight size={18} color={C.white} strokeWidth={2.5} />
+            <ArrowRight
+              size={20}
+              color={selected ? C.ink : C.muted}
+              strokeWidth={2.2}
+            />
           </TouchableOpacity>
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: C.paper,
+  },
+
+  page: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
+    paddingHorizontal: 18,
+  },
+
+  flex: {
+    flex: 1,
+  },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+  },
+
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: C.line,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.white,
+  },
+
+  headerTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: C.ink,
+  },
+
+  step: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: C.ink,
+    backgroundColor: C.peach,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+
+  steps: {
+    flexDirection: "row",
+    gap: 5,
+    marginBottom: 4,
+  },
+
+  segment: {
+    height: 4,
+    flex: 1,
+    borderRadius: 3,
+    backgroundColor: C.line,
+  },
+
+  filled: {
+    backgroundColor: C.orange,
+  },
+
+  content: {
+    paddingBottom: 20,
+  },
+
+  heading: {
+    paddingVertical: 22,
+    gap: 6,
+  },
+
+  shortHeading: {
+    paddingVertical: 14,
+  },
+
+  title: {
+    fontSize: 29,
+    fontWeight: "800",
+    letterSpacing: -0.9,
+    color: C.ink,
+  },
+
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: C.muted,
+  },
+
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+
+  option: {
+    paddingVertical: 15,
+    paddingHorizontal: 13,
+    backgroundColor: C.white,
+    borderRadius: 21,
+    borderWidth: 1.5,
+    borderColor: C.line,
+  },
+
+  shortOption: {
+    paddingVertical: 11,
+  },
+
+  selected: {
+    backgroundColor: C.tint,
+    borderColor: C.orange,
+  },
+
+  optionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+
+  circle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.peach,
+  },
+
+  radio: {
+    width: 21,
+    height: 21,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: "#C5B8AB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  checked: {
+    backgroundColor: C.orange,
+    borderColor: C.orange,
+  },
+
+  optionLabel: {
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.25,
+    color: C.ink,
+  },
+
+  activeText: {
+    color: C.ink,
+  },
+
+  description: {
+    color: C.muted,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 4,
+  },
+
+  tip: {
+    marginTop: 20,
+    backgroundColor: C.peach,
+    padding: 16,
+    borderRadius: 18,
+    gap: 6,
+  },
+
+  tipHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  tipTitle: {
+    color: C.ink,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  tipText: {
+    color: C.ink,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
+  footer: {
+    borderTopWidth: 1,
+    borderTopColor: C.line,
+    paddingTop: 12,
+  },
+
+  button: {
+    backgroundColor: C.orange,
+    borderRadius: 28,
+    minHeight: 55,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+
+  disabled: {
+    backgroundColor: "#EEE7DD",
+  },
+
+  buttonText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: C.ink,
+    flexShrink: 1,
+  },
+
+  muted: {
+    color: C.muted,
+  },
+
+});
