@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Linking, Alert, StatusBar, ActivityIndicator, TextInput, Dimensions } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { View, Text, ScrollView, TouchableOpacity, Linking, Alert, StatusBar, ActivityIndicator,FlatList, TextInput, Dimensions,Modal,KeyboardAvoidingView,Platform } from "react-native";
+import { useLocalSearchParams, useRouter,useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Phone, MessageSquare, Navigation, MapPin, Clock, Calendar, Star, FileText, X, CheckCircle, Camera } from "lucide-react-native";
+import { ArrowLeft,Send, Phone, MessageSquare, Navigation, MapPin, Clock, Calendar, Star, FileText, X, CheckCircle, Camera } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import jobService from "@/services/jobService";
 import useAppStore from "@/store/useAppStore";
@@ -106,12 +106,17 @@ const flatListRef = useRef(null);
     }
   }, [jobId]);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    loadJob();
-    return () => { mountedRef.current = false; };
-  }, [loadJob]);
-
+  useFocusEffect(
+    useCallback(() => {
+      if (!jobId) return;
+  
+      loadJob();
+  
+      return () => {
+        // Optional cleanup
+      };
+    }, [jobId, loadJob])
+  );
   // ─── Socket hook — live status updates ───
   const { jobStatus, isConnected, updateJobStatus } = useWorkerJob(bookingId);
 
@@ -124,13 +129,23 @@ const flatListRef = useRef(null);
   useWorkerLocation(bookingId, currentStatus);
 
   // Sync socket status into local `job` object (for UI that reads job.status)
+
   useEffect(() => {
     if (!jobStatus) return;
-    setJob((prev) =>
-      prev ? { ...prev, status: normalize(jobStatus) } : prev
-    );
+  
+    const normalizedStatus = normalize(jobStatus);
+  
+    setJob((prev) => {
+      if (!prev || normalize(prev.status) === normalizedStatus) {
+        return prev;
+      }
+  
+      return {
+        ...prev,
+        status: normalizedStatus,
+      };
+    });
   }, [jobStatus]);
-
   // ─── Chat: load history when modal opens ───
   const loadChatHistory = useCallback(async () => {
     if (!bookingId) return;

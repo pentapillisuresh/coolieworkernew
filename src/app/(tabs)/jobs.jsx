@@ -1,31 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  FlatList,
-  Dimensions,
-  StatusBar,
-  RefreshControl,
-  ActivityIndicator,
-} from "react-native";
+import {View,Text,ScrollView,TouchableOpacity,FlatList,Dimensions,StatusBar,RefreshControl,ActivityIndicator} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  MapPin,
-  Clock,
-  Calendar,
-  ChevronRight,
-  Star,
-  ClipboardList,
-  Bell,
-  CheckCircle,
-  Zap,
-  Navigation,
-  XCircle,
-  Truck,
-  UserCheck,
-} from "lucide-react-native";
+import {MapPin,Clock,Calendar,ChevronRight,Star,ClipboardList,Bell,CheckCircle,Zap,Navigation,XCircle,Truck,UserCheck} from "lucide-react-native";
 import { useRouter } from "expo-router";
 import jobService from "@/services/jobService";
 
