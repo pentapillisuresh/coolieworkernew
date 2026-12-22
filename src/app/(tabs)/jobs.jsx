@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {View,Text,ScrollView,TouchableOpacity,FlatList,Dimensions,StatusBar,RefreshControl,ActivityIndicator} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {MapPin,Clock,Calendar,ChevronRight,Star,ClipboardList,Bell,CheckCircle,Zap,Navigation,XCircle,Truck,UserCheck} from "lucide-react-native";
-import { useRouter } from "expo-router";
+import { useRouter,useFocusEffect } from "expo-router";
 import jobService from "@/services/jobService";
 
 const { width, height } = Dimensions.get("window");
@@ -348,10 +348,22 @@ export default function JobsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadJobs();
-  }, [loadJobs]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
+      const run = async () => {
+        if (!active) return;
+        await loadJobs();
+      };
+      run();
+
+      return () => {
+        active = false;
+      };
+    }, [loadJobs]),
+  );
+  
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await loadJobs();

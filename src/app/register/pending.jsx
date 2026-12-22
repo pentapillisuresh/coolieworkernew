@@ -1,29 +1,8 @@
 import React, { useEffect, useRef } from "react";
-import {
-  View,
-  Text,
-  Animated,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions,
-  ImageBackground,
-  StatusBar,
-} from "react-native";
+import { View, Text, Animated, TouchableOpacity, ScrollView, Dimensions, ImageBackground, StatusBar } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Clock,
-  CheckCircle,
-  ChevronRight,
-  Phone,
-  LogOut,
-  Shield,
-  FileText,
-  UserCheck,
-  Users,
-  Award,
-  ArrowRight,
-} from "lucide-react-native";
+import { Clock, CheckCircle, ChevronRight, Phone, LogOut, Shield, FileText, UserCheck, Users, Award, ArrowRight, LayoutDashboard } from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
 
 const { width, height } = Dimensions.get("window");
@@ -67,10 +46,14 @@ export default function PendingVerificationScreen() {
     return "pending";
   };
 
+  const handleSuccessfulVerification = (response) => {
+    router.replace("/(tabs)/home");
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: C.navy }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
+
       <ImageBackground
         source={require("../../../assets/images/loginbg2.png")}
         style={{
@@ -110,7 +93,7 @@ export default function PendingVerificationScreen() {
               marginBottom: 8,
             }}
           >
-            <ScrollView 
+            <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 10 }}
             >
@@ -327,24 +310,63 @@ export default function PendingVerificationScreen() {
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                onPress={handleLogout}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
-                  marginTop: 16,
-                  paddingVertical: 8,
-                }}
-              >
-                <LogOut size={16} color={C.text2} />
-                <Text style={{ color: C.text2, fontWeight: "600", fontSize: 14 }}>
-                  Logout
-                </Text>
-              </TouchableOpacity>
 
-              
+              <View style={{ gap: 12, marginTop: 20 }}>
+                {/* Dashboard Button */}
+                <TouchableOpacity
+                  onPress={handleSuccessfulVerification}
+                  activeOpacity={0.7}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: C.primary,
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    gap: 8,
+                  }}
+                >
+                  <LayoutDashboard size={18} color="#FFFFFF" />
+                  <Text
+                    style={{
+                      color: "#FFFFFF",
+                      fontWeight: "700",
+                      fontSize: 15,
+                    }}
+                  >
+                    Go to Dashboard
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Logout Button */}
+                <TouchableOpacity
+                  onPress={handleLogout}
+                  activeOpacity={0.7}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: C.card,
+                    borderWidth: 1,
+                    borderColor: C.border,
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    gap: 8,
+                  }}
+                >
+                  <LogOut size={18} color={C.text2} />
+                  <Text
+                    style={{
+                      color: C.text2,
+                      fontWeight: "700",
+                      fontSize: 15,
+                    }}
+                  >
+                    Logout
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
               {/* <TouchableOpacity
                 onPress={handleBypass}
                 style={{
