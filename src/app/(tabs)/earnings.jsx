@@ -1,11 +1,5 @@
-<<<<<<< HEAD
-import { useState, useEffect, useCallback, useRef } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Dimensions, Modal,
-  Keyboard, Platform, TextInput, Alert, StatusBar, RefreshControl, ActivityIndicator } from "react-native";
-=======
 import { useState, useEffect, useCallback } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Dimensions, Modal, TextInput, Alert, StatusBar, RefreshControl, ActivityIndicator, KeyboardAvoidingView, Platform, Keyboard } from "react-native";
->>>>>>> 7f6d343 (rrr)
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrendingUp, ArrowDownLeft, ArrowUpRight, X, IndianRupee, Wallet, Briefcase, Clock, CheckCircle, XCircle, Hourglass, ChevronRight } from "lucide-react-native";
 import useAppStore from "@/store/useAppStore";
