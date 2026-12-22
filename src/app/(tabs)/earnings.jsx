@@ -115,6 +115,7 @@ export default function EarningsScreen() {
 
   // ─── Open withdraw sheet ───────────────────────────────────────
   const openWithdraw = async () => {
+    console.log("rrr::")
     // Optional — refresh available balance right before opening
     try {
       const b = await withdrawalService.getBalance();
